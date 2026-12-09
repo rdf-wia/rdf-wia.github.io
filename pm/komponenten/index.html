@@ -223,6 +223,20 @@ figure.abb svg .hint{font:italic 12.5px var(--f-body);fill:#5a6470}
 figure.abb svg .fl{stroke:#7a8590;stroke-width:1.2;fill:none}
 .steps li>input,.steps li>select{margin-left:4px}
 @media print{#s2 article.bt:first-of-type{break-before:auto}.see,.wenn{color:#333}}
+
+/* Druck ohne Grid: Grid-Container werden beim Seitenumbruch von Firefox und Chromium ueberlappend umbrochen (09.12.) */
+@media print{
+  section.panel,article.bt,.sheet,.intro,details .inner,details>.inner,.rows,.opts,.steps,ul.achtung,.prose,.verbot,.gatebox,.two,.fehler,.btx-teil,.btx-grid,.btx-bilder,.btx-liste,.btx-info{display:block!important}
+  section.panel>*+*,article.bt>*+*,.btx-teil>*+*,.btx-grid>*+*,.btx-bilder>*+*{margin-top:16px}
+  .sheet>*+*,details .inner>*+*,.intro>*+*,.verbot>*+*,.gatebox>*+*,.prose>*+*,.two>*+*,.fehler>*+*{margin-top:12px}
+  .rows>*+*,.opts>*+*,.steps>li+li,ul.achtung>li+li,.btx-liste>*+*{margin-top:6px}
+  .sheet{break-inside:auto}
+  figure.abb,.row,.opt,.steps>li,ul.achtung>li,table.kw,.fehler>.sheet,.two>.sheet,details.loes,.btx-info{break-inside:avoid}
+  .sheet.ab details.loes{display:none!important}
+  details.glossar table.kw{break-inside:auto}
+  table.kw tr{break-inside:avoid}
+  [hidden]{display:none!important}
+}
 </style>
 </head>
 <body>
