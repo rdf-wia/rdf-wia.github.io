@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Werkstätten Projektmanagement</title>
+<style>
+:root{--paper:#F3F5F9;--sheet:#FFFFFF;--ink:#1B232D;--muted:#56606C;--line:#CBD3DE;--accent:#2F4FA8;--accent-soft:#E2E8F7;--grid:rgba(47,79,168,.07);
+  --f-display:"Avenir Next Condensed","Roboto Condensed","Arial Narrow",sans-serif-condensed,Arial,sans-serif;
+  --f-body:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --f-mono:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--paper:#10141B;--sheet:#181E27;--ink:#E3E8EF;--muted:#9AA5B3;--line:#33404F;--accent:#8FA8F0;--accent-soft:#1C2540;--grid:rgba(143,168,240,.05)}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px;color:var(--ink);font:1rem/1.55 var(--f-body)}
+.wrap{max-width:1000px;margin:0 auto;padding:32px 16px 80px;display:grid;gap:28px}
+header{background:var(--sheet);border:2px solid var(--ink);border-top:8px solid var(--accent);padding:24px}
+.label{font-family:var(--f-mono);font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h1,h2{font-family:var(--f-display);font-weight:700;line-height:1.1;margin:6px 0 0}
+h1{font-size:clamp(2.2rem,5vw,3.2rem)} h2{font-size:1.5rem}
+p{margin:8px 0 0}
+.kacheln{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+a.kachel{display:grid;gap:6px;background:var(--sheet);border:1px solid var(--line);border-left:6px solid var(--accent);padding:18px;color:var(--ink);text-decoration:none}
+a.kachel:hover,a.kachel:focus-visible{background:var(--accent-soft)}
+a.kachel .los{color:var(--accent);font-weight:600}
+.folgt{background:transparent;border:1px dashed var(--line);padding:18px;color:var(--muted)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="label">Projektmanagement · Roboter</span>
+    <h1>Werkstätten</h1>
+    <p>Digitale Werkstätten zum Roboterprojekt. Ihre Eingaben bleiben nur in Ihrem Browser auf diesem Gerät. Sichern Sie am Ende jeder Stunde Ihren Zwischenstand.</p>
+  </header>
+  <section>
+    <span class="label">Module</span>
+    <div class="kacheln" style="margin-top:10px">
+      <a class="kachel" href="pm/komponenten/">
+        <span class="label">Modul 2</span>
+        <h2>Komponenten</h2>
+        <span>Sieben Bauteile verstehen, in die Hand nehmen, auf Ihren Roboter übertragen.</span>
+        <span class="los">Öffnen →</span>
+      </a>
+      <div class="folgt"><span class="label">weitere Module</span><p>Folgt.</p></div>
+    </div>
+  </section>
+</div>
+</body>
+</html>
