@@ -1,0 +1,956 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Mechanik-Werkstatt Roboter</title>
+<style>
+:root{
+  --paper:#F2F5F4; --sheet:#FFFFFF; --ink:#1B262D; --muted:#56646C; --line:#C9D2D5; --line-soft:#E3E9EA;
+  --accent:#6B3FA0; --accent-ink:#FFFFFF; --accent-soft:#ECE4F5;
+  --stamp:#B3261E; --ok:#2B7A34; --ok-soft:#E3F1E4; --bad:#B3261E; --bad-soft:#F8E4E2; --warn:#9A5B00; --warn-soft:#FBEFD9;
+  --grid:rgba(107,63,160,.07);
+  --f-display:"Avenir Next Condensed","Roboto Condensed","Arial Narrow",sans-serif-condensed,Arial,sans-serif;
+  --f-body:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --f-mono:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  color-scheme:dark;
+  --paper:#111719; --sheet:#182023; --ink:#E3EAEC; --muted:#98A6AC; --line:#34424A; --line-soft:#253034;
+  --accent:#B79AE0; --accent-ink:#15101C; --accent-soft:#261C33;
+  --stamp:#F0776B; --ok:#74C27A; --ok-soft:#1A2E1C; --bad:#F0776B; --bad-soft:#35201E; --warn:#E6A94E; --warn-soft:#342914;
+  --grid:rgba(183,154,224,.06);
+}}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --paper:#111719; --sheet:#182023; --ink:#E3EAEC; --muted:#98A6AC; --line:#34424A; --line-soft:#253034;
+  --accent:#B79AE0; --accent-ink:#15101C; --accent-soft:#261C33;
+  --stamp:#F0776B; --ok:#74C27A; --ok-soft:#1A2E1C; --bad:#F0776B; --bad-soft:#35201E; --warn:#E6A94E; --warn-soft:#342914;
+  --grid:rgba(183,154,224,.06);
+}
+*{box-sizing:border-box}
+body{
+  background:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;
+  color:var(--ink); font-family:var(--f-body); font-size:16px; line-height:1.6;
+}
+.wrap{max-width:980px;margin:0 auto;padding-inline:16px;padding-block:24px 110px}
+h1,h2,h3{font-family:var(--f-display);font-weight:700;line-height:1.1;text-wrap:balance;margin:0}
+h1{font-size:clamp(2.2rem,5vw,3.2rem);letter-spacing:.01em}
+h2{font-size:1.9rem}
+h3{font-size:1.35rem;letter-spacing:.01em}
+p{margin:0}
+.label{font-family:var(--f-mono);font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.muted{color:var(--muted)}
+a{color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+/* Schriftfeld header */
+.titleblock{background:var(--sheet);border:2px solid var(--ink);display:grid;grid-template-columns:1fr auto}
+.titleblock .main{padding:20px 22px;display:grid;gap:10px;border-right:2px solid var(--ink)}
+.titleblock .meta{display:grid;grid-template-rows:repeat(3,auto);min-width:210px}
+.titleblock .meta div{padding:8px 14px;border-bottom:1px solid var(--ink);display:grid;gap:2px}
+.titleblock .meta div:last-child{border-bottom:0}
+.titleblock .meta b{font-family:var(--f-mono);font-weight:500;font-size:.9rem}
+@media (max-width:640px){.titleblock{grid-template-columns:1fr}.titleblock .main{border-right:0;border-bottom:2px solid var(--ink)}.titleblock .meta{grid-template-columns:repeat(3,1fr);grid-template-rows:auto;min-width:0}.titleblock .meta div{border-bottom:0;border-right:1px solid var(--ink)}.titleblock .meta div:last-child{border-right:0}}
+
+/* module switch */
+.modswitch{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.modswitch button{font:600 .85rem var(--f-mono);letter-spacing:.02em;padding:6px 12px;border-radius:2px;border:1px solid var(--accent);background:transparent;color:var(--accent);cursor:pointer}
+.modswitch button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+/* tabs */
+nav.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;margin-top:18px;background:var(--paper);padding-block:8px;overflow-x:auto}
+nav.tabs ol{list-style:none;margin:0;padding:0;display:flex;gap:6px;min-width:max-content}
+nav.tabs button{font:500 .92rem var(--f-body);color:var(--ink);background:var(--sheet);border:1px solid var(--line);padding:8px 14px;border-radius:3px;cursor:pointer;display:flex;gap:8px;align-items:center}
+nav.tabs button .n{font-family:var(--f-mono);font-size:.72rem;color:var(--muted)}
+nav.tabs button[aria-selected="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+nav.tabs button[aria-selected="true"] .n{color:var(--paper);opacity:.75}
+nav.tabs button.gate{border-style:dashed;border-color:var(--stamp);color:var(--stamp)}
+nav.tabs button.gate[aria-selected="true"]{background:var(--stamp);color:var(--sheet);border-style:solid}
+
+section.panel{display:grid;gap:22px;margin-top:22px}
+.sheet{background:var(--sheet);border:1px solid var(--line);padding:22px;display:grid;gap:14px}
+.sheet.plain{background:transparent;border:0;padding:0}
+.intro{display:grid;gap:8px;max-width:68ch}
+.prose{display:grid;gap:10px;max-width:68ch}
+.prose ul{margin:0;padding-left:1.2em;display:grid;gap:4px}
+
+.task-head{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+.task-head .tag{font-family:var(--f-mono);font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;background:var(--accent-soft);color:var(--accent);padding:2px 8px;border-radius:2px}
+.task-head .tag.team{background:var(--warn-soft);color:var(--warn)}
+.task-head .tag.ln{background:var(--bad-soft);color:var(--stamp)}
+
+/* phase cards */
+.phases{display:grid;grid-template-columns:repeat(4,1fr);gap:0;border:1px solid var(--ink)}
+.phase{padding:14px;display:grid;gap:8px;align-content:start;border-right:1px solid var(--ink);background:var(--sheet)}
+.phase:last-child{border-right:0}
+.phase .ph-n{font-family:var(--f-display);font-size:2.4rem;line-height:1;color:var(--accent)}
+.phase h3{font-size:1.2rem}
+.phase ul{margin:0;padding-left:1.1em;font-size:.9rem;display:grid;gap:3px}
+.phase .result{font-size:.85rem;border-top:1px dashed var(--line);padding-top:8px}
+.phase .result b{font-family:var(--f-mono);font-weight:500;font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);display:block}
+@media (max-width:760px){.phases{grid-template-columns:1fr 1fr}.phase:nth-child(2){border-right:0}.phase:nth-child(-n+2){border-bottom:1px solid var(--ink)}}
+@media (max-width:440px){.phases{grid-template-columns:1fr}.phase{border-right:0;border-bottom:1px solid var(--ink)}.phase:last-child{border-bottom:0}}
+
+/* case file */
+.case{border-left:4px solid var(--accent);background:var(--accent-soft);padding:14px 16px;display:grid;gap:8px}
+.case dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:0;font-size:.92rem}
+.case dt{font-family:var(--f-mono);font-size:.78rem;color:var(--muted);padding-top:2px}
+.case dd{margin:0}
+
+/* assign rows */
+.rows{display:grid;gap:8px}
+.row{display:grid;grid-template-columns:1fr 210px;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line-soft);background:var(--sheet)}
+.row .txt{font-size:.95rem}
+.row .fb{grid-column:1/-1;font-size:.88rem;padding:6px 10px;border-radius:2px}
+.row.ok{border-color:var(--ok)} .row.ok .fb{background:var(--ok-soft);color:var(--ink)}
+.row.bad{border-color:var(--bad)} .row.bad .fb{background:var(--bad-soft);color:var(--ink)}
+@media (max-width:600px){.row{grid-template-columns:1fr}}
+select,input[type=text],textarea{font:inherit;font-size:.95rem;color:var(--ink);background:var(--sheet);border:1px solid var(--line);border-radius:2px;padding:8px 10px;width:100%}
+textarea{min-height:88px;resize:vertical;line-height:1.5}
+label.f{display:grid;gap:6px;font-weight:500;font-size:.95rem}
+label.f .hint{font-weight:400;font-size:.85rem;color:var(--muted)}
+
+.btns{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+button.btn{font:600 .92rem var(--f-body);padding:9px 16px;border-radius:2px;cursor:pointer;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink)}
+button.btn.ghost{background:transparent;color:var(--accent)}
+button.btn.stamp{background:var(--stamp);border-color:var(--stamp);color:var(--sheet)}
+.score{font-family:var(--f-mono);font-size:.88rem}
+
+/* mail / detective */
+.mail{border:1px solid var(--line);background:var(--sheet)}
+.mail header{padding:10px 14px;border-bottom:1px solid var(--line);font-size:.85rem;display:grid;gap:2px;font-family:var(--f-mono)}
+.mail .body{padding:14px;display:grid;gap:6px}
+.sent{all:unset;cursor:pointer;display:block;padding:6px 8px;border-radius:2px;border:1px dashed transparent;line-height:1.55}
+.sent:hover{border-color:var(--line)}
+.sent:focus-visible{outline:3px solid var(--accent)}
+.sent .sn{font-family:var(--f-mono);font-size:.72rem;color:var(--muted);margin-right:6px}
+.sent.flag{background:var(--warn-soft);border-color:var(--warn)}
+.sent.hit{background:var(--ok-soft);border-color:var(--ok);border-style:solid}
+.sent.miss{background:var(--bad-soft);border-color:var(--bad);border-style:solid}
+.sent.false{background:var(--bad-soft);border-color:var(--bad)}
+.explain{font-size:.88rem;padding:4px 8px 6px 30px;color:var(--ink)}
+
+/* triangle */
+.tri-wrap{display:grid;grid-template-columns:260px 1fr;gap:22px;align-items:start}
+@media (max-width:680px){.tri-wrap{grid-template-columns:1fr}}
+.tri svg{width:100%;max-width:260px;height:auto;display:block;margin-inline:auto}
+.tri .corner{fill:var(--sheet);stroke:var(--ink);stroke-width:2}
+.tri .corner.hit{fill:var(--stamp);stroke:var(--stamp)}
+.tri text{fill:var(--ink);font-family:var(--f-mono);font-size:12px}
+.tri .edge{stroke:var(--ink);stroke-width:2;fill:none}
+.tri .body{fill:var(--accent-soft)}
+.opts{display:grid;gap:8px}
+.opt{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;padding:10px 12px;border:1px solid var(--line);background:var(--sheet);cursor:pointer}
+.opt:has(input:checked){border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
+.opt input{margin-top:5px;accent-color:var(--accent)}
+.opt small{display:block;color:var(--muted);font-size:.85rem}
+
+details{border:1px solid var(--line);background:var(--sheet)}
+details summary{cursor:pointer;padding:10px 14px;font-weight:600;font-size:.93rem}
+details .inner{padding:4px 16px 16px;display:grid;gap:10px;font-size:.93rem}
+details.eh summary{color:var(--stamp)}
+.eh table{border-collapse:collapse;width:100%;font-size:.88rem}
+.eh th,.eh td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.eh th{font-family:var(--f-mono);font-weight:500;font-size:.75rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.eh td.p{font-family:var(--f-mono);white-space:nowrap;text-align:right}
+.tablewrap{overflow-x:auto}
+
+/* team phase table */
+.tp{border-collapse:collapse;width:100%;min-width:640px}
+.tp th,.tp td{border:1px solid var(--line);padding:8px;vertical-align:top;text-align:left}
+.tp th{font-family:var(--f-mono);font-weight:500;font-size:.75rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:var(--paper)}
+.tp td:first-child{font-family:var(--f-display);font-size:1.15rem;font-weight:700;width:130px}
+.tp textarea{min-height:70px;font-size:.9rem}
+
+.checks{display:grid;gap:6px}
+.checks label{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;font-size:.95rem}
+.checks input{margin-top:5px;accent-color:var(--accent);width:16px;height:16px}
+
+/* overview */
+.modgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media (max-width:760px){.modgrid{grid-template-columns:1fr}}
+.mod{background:var(--sheet);border:1px solid var(--line);padding:16px;display:grid;gap:10px;align-content:start}
+.mod.active{border:2px solid var(--ink)}
+.mod .code{font-family:var(--f-mono);font-size:.8rem;color:var(--accent)}
+.mod ol{margin:0;padding-left:1.2em;font-size:.9rem;display:grid;gap:3px}
+.pill{justify-self:start;font-family:var(--f-mono);font-size:.72rem;padding:2px 8px;border-radius:10px;border:1px solid var(--line);color:var(--muted)}
+.pill.on{border-color:var(--accent);color:var(--accent)}
+.gatebox{border:2px dashed var(--stamp);padding:10px 12px;display:grid;gap:4px;font-size:.88rem}
+.gatebox b{font-family:var(--f-mono);font-weight:500;color:var(--stamp);font-size:.78rem;letter-spacing:.06em}
+.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:0;border:1px solid var(--line)}
+.flow div{padding:12px;border-right:1px solid var(--line);background:var(--sheet);display:grid;gap:4px}
+.flow div:last-child{border-right:0;background:var(--bad-soft)}
+.flow b{font-family:var(--f-display);font-size:1.15rem}
+.flow span{font-size:.86rem;color:var(--muted)}
+@media (max-width:640px){.flow{grid-template-columns:1fr}.flow div{border-right:0;border-bottom:1px solid var(--line)}}
+
+/* stamp */
+.stampmark{justify-self:start;font-family:var(--f-display);font-size:1.6rem;letter-spacing:.12em;color:var(--stamp);border:3px solid var(--stamp);padding:4px 14px;transform:rotate(-3deg);border-radius:3px}
+.nextbar{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.toast{font-size:.9rem;padding:8px 12px;border-radius:2px}
+.toast.ok{background:var(--ok-soft)} .toast.bad{background:var(--bad-soft)}
+.lookup-btn{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:20;font:600 .9rem var(--f-body);padding:10px 16px;border-radius:2px;border:2px solid var(--ink);background:var(--sheet);color:var(--ink);cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.lookup{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--sheet);border-top:2px solid var(--ink);max-height:78vh;overflow:auto;padding-inline:16px;padding-block:16px calc(20px + env(safe-area-inset-bottom,0px));box-shadow:0 -10px 30px rgba(0,0,0,.2)}
+.lookup .inner{max-width:980px;margin:0 auto;display:grid;gap:12px}
+.lookup .top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.lookup table{border-collapse:collapse;width:100%;min-width:560px;font-size:.88rem}
+.lookup th,.lookup td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.lookup th{font-family:var(--f-mono);font-weight:500;font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:var(--paper)}
+.lookup td:first-child{font-family:var(--f-display);font-weight:700;font-size:1.05rem;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* PM_03 */
+.flow-docs div:last-child{background:var(--sheet)}
+.pspfig,.pspview{display:grid;gap:6px}
+.pspcap{font-family:var(--f-mono);font-size:.75rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.pspscroll{overflow-x:auto;border:1px solid var(--line);background:#fff;border-radius:2px}
+.pspscroll svg{display:block;max-width:100%;height:auto}
+.doccard .pspscroll svg{min-width:0!important}
+.pspedit{display:grid;gap:12px}
+.tpcard{border:1px solid var(--line);background:var(--sheet)}
+.tphead{display:flex;gap:8px;align-items:center;padding:8px 10px;background:var(--accent-soft);border-bottom:1px solid var(--line)}
+.tphead input{font-weight:600}
+.pspedit .nr{font:600 .88rem var(--f-mono);min-width:2.6em;color:var(--accent)}
+.aprow{display:grid;grid-template-columns:2.6em minmax(0,1fr) 150px 64px auto;gap:6px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line-soft)}
+.apadd{padding:8px 10px}
+.apadd .btn{padding:5px 10px;font-size:.85rem}
+.minis{display:flex;gap:4px;flex-shrink:0}
+button.mini{font:600 .85rem var(--f-body);min-width:30px;height:30px;padding:0 6px;border:1px solid var(--line);background:var(--sheet);color:var(--ink);border-radius:2px;cursor:pointer}
+button.mini.armed{border-color:var(--bad);color:var(--bad);background:var(--bad-soft)}
+@media (max-width:640px){.aprow{grid-template-columns:2.6em minmax(0,1fr)}.aprow input[data-k="resp"],.aprow input[data-k="h"]{grid-column:2}.aprow .minis{grid-column:2}}
+.pspcheck .toast ul{margin:4px 0 0;padding-left:1.2em}
+.apslots{display:grid;gap:14px}
+.apslot{border:1px solid var(--line);border-left:4px solid var(--warn);padding:14px;display:grid;gap:10px;background:var(--sheet)}
+.apslot h4{margin:0;font-family:var(--f-display);font-size:1.15rem}
+.apinfo{font-size:.88rem;color:var(--muted)}
+.apgrid{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px}
+@media (max-width:640px){.apgrid{grid-template-columns:1fr}}
+.tp.proto td,.tp.proto td:first-child{font-family:var(--f-body);font-size:.9rem;font-weight:400;width:auto}
+.tp.proto td:first-child{font-family:var(--f-mono)}
+.tp.proto tr.ms td{background:var(--warn-soft);font-weight:600}
+.docgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media (max-width:760px){.docgrid{grid-template-columns:1fr}}
+.doccard{border:1px solid var(--line);background:var(--paper);padding:10px;display:grid;gap:8px;align-content:start;min-width:0}
+.dochead{font-family:var(--f-mono);font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:600}
+.doccard .tp{min-width:0}
+.puzzle{display:grid;gap:8px}
+.puzlabel{font-family:var(--f-mono);font-size:.74rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.puzpool{display:flex;flex-wrap:wrap;gap:8px;min-height:44px;padding:10px;border:1px dashed var(--line);background:var(--paper)}
+.puzcard{font:500 .92rem var(--f-body);text-align:left;padding:8px 12px;border:1px solid var(--accent);background:var(--sheet);color:var(--ink);border-radius:3px;cursor:pointer}
+.puzcard:hover{background:var(--accent-soft)}
+.puzseq{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.puzslot{display:grid;grid-template-columns:2em 1fr;gap:8px;align-items:center;padding:6px 10px;border:1px solid var(--line-soft);background:var(--sheet);min-height:44px}
+.puzslot .puzcard.in{border-color:var(--line)}
+.puzslot.ok{border-color:var(--ok);background:var(--ok-soft)} .puzslot.bad{border-color:var(--bad);background:var(--bad-soft)}
+.puzn{font:700 1.1rem var(--f-display);color:var(--accent)}
+.puzfb{grid-column:2;font-size:.86rem}
+.psp-ap:focus{outline:none} .psp-ap:focus rect{stroke:#6B3FA0;stroke-width:3}
+.lk-tabs{display:flex;flex-wrap:wrap;gap:6px}
+.lk-tabs button{font:600 .85rem var(--f-mono);padding:6px 12px;border-radius:2px;border:1px solid var(--accent);background:transparent;color:var(--accent);cursor:pointer}
+.lk-tabs button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.lk-sec{display:grid;gap:12px}
+nav.tabs li.locked{display:none!important}
+.vorschau{font:600 .62rem var(--f-mono);text-transform:uppercase;letter-spacing:.05em;padding:1px 5px;border:1px dashed var(--warn);color:var(--warn);border-radius:2px}
+
+.tp.proto input{min-width:60px}
+.tp.proto td{vertical-align:middle}
+.case dl{grid-template-columns:max-content 1fr}
+[hidden]{display:none!important}
+.bauart{width:100%;height:auto;display:block;background:var(--sheet)}
+@media (max-width:760px){.docgrid[style]{grid-template-columns:1fr!important}}
+.anim{margin:0;border:1px solid var(--line);background:var(--paper);display:grid;gap:0}
+.anim svg{display:block;width:100%;height:auto;max-height:300px}
+.anim figcaption{padding:10px 12px;border-top:1px solid var(--line);display:grid;gap:8px;background:var(--sheet)}
+.anim-ctl{display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:.9rem}
+.anim-ctl label{display:flex;gap:8px;align-items:center}
+.anim-ctl select{width:auto}
+.anim-ctl input[type=range]{accent-color:var(--accent);width:180px}
+.anim-read{font-size:.92rem;min-height:1.4em}
+.a-ok{color:var(--ok);font-weight:600}.a-bad{color:var(--bad);font-weight:600}
+.a-ground{stroke:var(--muted);stroke-width:2}
+.a-board{fill:#C9B48A;stroke:var(--ink);stroke-width:1.5}
+.a-block{fill:var(--accent);stroke:var(--ink);stroke-width:1.5}
+.a-block+text,.a-lbl{font:12px var(--f-mono);fill:var(--ink)}
+#rp-mat{fill:#fff!important}
+.a-arc{fill:none;stroke:var(--stamp);stroke-width:2}
+.a-val{font:600 14px var(--f-mono);fill:var(--stamp)}
+.a-wheel{fill:#2E3A40;stroke:var(--ink)}.a-hub{fill:#aaa}.a-spoke{stroke:#aaa;stroke-width:2}
+.a-scoop{fill:#8A9AA2;stroke:var(--ink)}
+.a-opp{fill:var(--stamp);stroke:var(--ink)}
+.a-cg{fill:var(--sheet);stroke:var(--stamp);stroke-width:2.5}.a-cgx{stroke:var(--stamp);stroke-width:2.5}
+.a-fg{stroke:var(--stamp);stroke-width:3}.a-fn{stroke:var(--accent);stroke-width:3}
+.a-fg-head{fill:var(--stamp)}.a-fn-head{fill:var(--accent)}
+.a-plate{fill:#E9DFC8;stroke:var(--ink);stroke-width:2}.a-hole{fill:var(--paper);stroke:var(--ink);stroke-width:1.5}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="titleblock">
+    <div class="main">
+      <span class="label"><a href="../../">← Werkstätten</a> · Projektmanagement · Roboter · Modul 3</span>
+      <h1>Mechanik-Werkstatt</h1>
+      <p class="muted" style="max-width:60ch">Wie viel Schub bringt Ihr Roboter auf die Arena? Sie messen die Haftreibung Ihrer Reifen-Werkstoffe, berechnen die Schubkraft und legen die Grundplatte so aus, dass der Schwerpunkt an der richtigen Stelle liegt.</p>
+      <div class="btns">
+        <button type="button" class="btn ghost" id="snap-save">Zwischenstand sichern</button>
+        <button type="button" class="btn ghost" id="snap-load">Zwischenstand laden</button>
+        <input type="file" id="snap-file" accept=".json" hidden>
+      </div>
+      <div id="snap-msg" hidden></div>
+    </div>
+    <div class="meta">
+      <div><span class="label">Modul</span><b>ME_01</b></div>
+      <div><span class="label">Stand</span><b>14.12.2026</b></div>
+      <div><span class="label">Freigabe</span><b>Gate M1</b></div>
+    </div>
+  </header>
+
+  <nav class="tabs" aria-label="Kursabschnitte">
+    <ol role="tablist">
+      <li><button role="tab" data-tab="uebersicht"><span class="n">00</span>Übersicht</button></li>
+      <li><button role="tab" data-tab="s1"><span class="n">S1</span>Grundlagen</button></li>
+      <li><button role="tab" data-tab="s2"><span class="n">S2</span>Reibversuch</button></li>
+      <li><button role="tab" data-tab="s3"><span class="n">S3</span>Schubkraft</button></li>
+      <li><button role="tab" data-tab="s4"><span class="n">S4</span>Schwerpunkt</button></li>
+      <li><button role="tab" data-tab="gate" class="gate"><span class="n">M1</span>Freigabe</button></li>
+    </ol>
+  </nav>
+
+<!-- ================= ÜBERSICHT ================= -->
+<section class="panel" data-panel="uebersicht">
+  <div class="sheet">
+    <div class="task-head"><span class="tag">Übersicht</span><h2>Worum es geht</h2></div>
+    <div class="prose">
+      <p>Im Sumo gewinnt, wer mehr schiebt. Aber was begrenzt die Schubkraft Ihres Roboters – die Motoren, die Reifen oder etwas anderes? In dieser Werkstatt finden Sie das selbst heraus: Sie messen, rechnen, vergleichen Varianten und <b>treffen dann Ihre eigenen Konstruktionsentscheidungen</b> – zu Bauart, Lauffläche, Raddurchmesser und Anordnung der Bauteile. Jede Entscheidung begründen Sie mit Ihren Zahlen.</p>
+      <p>Die Werkstatt gehört zum Arbeitspaket <b>„Reibung und Schwerpunkt berechnen“</b> in Ihrem Strukturplan. Ihre Ergebnisse brauchen Sie danach für die Konstruktion der Grundplatte.</p>
+    </div>
+    <div class="flow">
+      <div><b>S1 Grundlagen</b><span>Reibung, Normalkraft, Schwerpunkt – kurz und mit Lernkontrolle</span></div>
+      <div><b>S2 Reibversuch</b><span>Haftreibungszahl Ihrer Werkstoffe auf dem Arena-Belag messen</span></div>
+      <div><b>S3 Schubkraft</b><span>Was bringen Werkstoff, Masse und Raddurchmesser?</span></div>
+      <div><b>S4 Schwerpunkt</b><span>Grundplatte mit Bohrungen und Komponenten auslegen</span></div>
+    </div>
+    <div class="gatebox"><b>GATE M1 · FREIGABE</b><span>Ergebnisblatt mit Werkstoffwahl, Schubkraft, Schwerpunkt und Achslast. Selbstcheck, Prüfung durch ein Partnerteam, Abgabe in Teams.</span></div>
+  </div>
+  <div class="sheet">
+    <div class="task-head"><span class="tag">Material</span><h3>Was Sie brauchen</h3></div>
+    <div class="prose">
+      <ul>
+        <li>Brett mit Arena-Belag (von der Lehrkraft), Geodreieck oder Winkelmesser-App, Lineal/Maßband</li>
+        <li>Probekörper: Klotz mit 3–4 Laufflächen-Proben (z. B. PLA, TPU, Gummi, Silikon), alternativ ein Rad</li>
+        <li>Küchenwaage (Auflösung 1 g) für die Komponenten</li>
+        <li>Ihre Komponenten oder deren Maße, Ihr erster Entwurf der Grundplatte (Skizze oder CAD)</li>
+      </ul>
+      <p class="muted">Ihre Eingaben bleiben in diesem Browser gespeichert. Mit „Zwischenstand sichern“ nehmen Sie sie auf ein anderes Gerät mit.</p>
+    </div>
+  </div>
+  <div class="nextbar"><span></span><button type="button" class="btn" data-go="s1">Mit Stufe 1 beginnen</button></div>
+</section>
+
+<!-- ================= S1 ================= -->
+<section class="panel" data-panel="s1" hidden>
+  <div class="sheet">
+    <div class="task-head"><span class="tag">S1 · 1.1</span><h2>Haftreibung: warum der Roboter nicht durchdreht</h2></div>
+    <div class="prose">
+      <p>Ein Rad überträgt nur dann Kraft auf die Arena, wenn es <b>haftet</b>. Die größte Kraft, die es übertragen kann, ist die <b>Haftreibungskraft</b>:</p>
+      <div class="case"><b style="font-family:var(--f-mono)">F<sub>R,max</sub> = μ<sub>0</sub> · F<sub>N</sub></b>
+        <dl><dt>μ<sub>0</sub></dt><dd>Haftreibungszahl (ohne Einheit) – hängt nur von der <b>Werkstoffpaarung</b> und dem Zustand der Oberflächen ab (Staub, Feuchte)</dd>
+        <dt>F<sub>N</sub></dt><dd>Normalkraft in N – die Kraft, mit der das Rad senkrecht auf die Arena drückt</dd></dl></div>
+      <p>Wird die Antriebskraft größer als F<sub>R,max</sub>, rutscht das Rad durch. Dann gilt die kleinere <b>Gleitreibungszahl</b> μ (μ &lt; μ<sub>0</sub>) – der Roboter verliert Schub. Die Größe der Auflagefläche spielt in diesem Modell keine Rolle.</p>
+      <p><b>Vergleich aus der Fertigung:</b> Eine Spannzange hält das Werkstück auch nur über Reibung. Mehr Spannkraft (Normalkraft) oder eine andere Oberfläche (μ<sub>0</sub>) erhöhen die übertragbare Kraft.</p>
+    </div>
+    <figure class="anim" id="an-ramp">
+      <svg viewBox="0 0 520 260" role="img" aria-label="Probekörper auf schiefer Ebene">
+        <line x1="20" y1="232" x2="500" y2="232" class="a-ground"/>
+        <g id="rp-board"><rect x="60" y="222" width="340" height="10" class="a-board"/>
+          <g id="rp-block"><rect x="-30" y="-36" width="60" height="36" rx="3" class="a-block"/><text x="0" y="-13" text-anchor="middle" class="a-lbl" id="rp-mat">Gummi</text></g></g>
+        <path id="rp-arc" class="a-arc" d=""/>
+        <text id="rp-angle" x="150" y="226" class="a-val">α = 0°</text>
+      </svg>
+      <figcaption>
+        <div class="anim-ctl">
+          <label>Lauffläche <select id="rp-sel"><option value="0.45">PLA (μ₀ ≈ 0,45)</option><option value="0.75">TPU (μ₀ ≈ 0,75)</option><option value="0.9" selected>Gummi (μ₀ ≈ 0,9)</option><option value="1.1">Silikon (μ₀ ≈ 1,1)</option></select></label>
+          <label>Winkel α <input type="range" id="rp-a" min="0" max="55" step="0.5" value="0"></label>
+          <button type="button" class="btn ghost" id="rp-play">▶ Brett langsam anheben</button>
+        </div>
+        <div class="anim-read" id="rp-read"></div>
+      </figcaption>
+    </figure>
+  </div>
+  <div class="sheet">
+    <div class="task-head"><span class="tag">S1 · 1.2</span><h2>Wie steht der Roboter?</h2></div>
+    <div class="prose">
+      <p>Ihr Roboter hat <b>zwei angetriebene Räder</b> (je ein Getriebemotor). Damit er nicht umfällt, braucht er einen dritten Aufstandspunkt: die <b>Stütze</b>. Sie wird nicht angetrieben – Gewicht, das auf ihr liegt, erzeugt <b>keinen Schub</b>. Drei Bauarten sind üblich:</p>
+    </div>
+    <div class="docgrid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+      <div class="doccard"><span class="dochead">A · Kugelrolle hinten</span>
+        <svg viewBox="0 0 220 90" class="bauart"><line x1="5" y1="80" x2="215" y2="80" class="a-ground"/><rect x="30" y="42" width="160" height="14" rx="2" class="a-board"/><polygon points="12,79 30,56 30,74" class="a-scoop"/><circle cx="62" cy="64" r="16" class="a-wheel"/><circle cx="178" cy="73" r="7" class="a-hub" style="stroke:#1B262D"/><text x="62" y="30" text-anchor="middle" class="a-lbl">Antrieb vorne</text><text x="178" y="30" text-anchor="middle" class="a-lbl">Stütze</text></svg>
+        <p style="font-size:.88rem">Antriebsräder vorne bei der Schaufel, eine Kugelrolle hinten rollt mit.</p></div>
+      <div class="doccard"><span class="dochead">B · Gleiter vorne</span>
+        <svg viewBox="0 0 220 90" class="bauart"><line x1="5" y1="80" x2="215" y2="80" class="a-ground"/><rect x="30" y="42" width="160" height="14" rx="2" class="a-board"/><polygon points="12,79 30,56 30,74" class="a-scoop"/><path d="M45 56 L45 78 L60 78 L60 56" class="a-scoop"/><circle cx="165" cy="64" r="16" class="a-wheel"/><text x="52" y="30" text-anchor="middle" class="a-lbl">Stütze</text><text x="165" y="30" text-anchor="middle" class="a-lbl">Antrieb hinten</text></svg>
+        <p style="font-size:.88rem">Antriebsräder hinten, vorne ein Gleiter (Kufe), der über die Arena rutscht.</p></div>
+      <div class="doccard"><span class="dochead">C · Schaufel als Stütze</span>
+        <svg viewBox="0 0 220 90" class="bauart"><line x1="5" y1="80" x2="215" y2="80" class="a-ground"/><rect x="30" y="42" width="160" height="14" rx="2" class="a-board"/><polygon points="8,80 30,56 30,80" class="a-scoop"/><circle cx="165" cy="64" r="16" class="a-wheel"/><text x="25" y="30" text-anchor="middle" class="a-lbl">Stütze</text><text x="165" y="30" text-anchor="middle" class="a-lbl">Antrieb hinten</text></svg>
+        <p style="font-size:.88rem">Antriebsräder hinten, die Schaufelkante liegt vorne auf der Arena auf.</p></div>
+    </div>
+    <div class="prose"><p>Auch andere Lösungen sind erlaubt, solange sie den Regeln entsprechen. <b>Ihre erste Entscheidung:</b> Welche Bauart nehmen Sie? Sie können sie später mit Ihren Messwerten und Rechnungen noch ändern.</p>
+      <ul><li>Welche Kräfte wirken an der Stütze, welche an den Antriebsrädern?</li><li>Was passiert an der Stütze, wenn der Roboter schiebt?</li><li>Was bedeutet die Bauart für die Schaufel und den Kontakt zum Gegner?</li></ul></div>
+    <label class="f">Unsere Bauart und vorläufige Begründung<textarea data-save id="s1-bauart"></textarea></label>
+  </div>
+  <div class="sheet">
+    <div class="task-head"><span class="tag">S1 · 1.3</span><h2>Normalkraft auf den Antriebsrädern</h2></div>
+    <div class="prose">
+      <p>Das kennen Sie aus <b>Technischer Mechanik</b>: Der Roboter ist ein <b>Balken auf zwei Auflagern</b> – Antriebsrad und Stütze –, die Gewichtskraft greift als Einzellast im Schwerpunkt an. Die Normalkraft auf den Antriebsrädern ist nichts anderes als die <b>Auflagerkraft am Antriebsrad</b>. Aus Σ M = 0 um die Stütze folgt:</p>
+      <div class="case"><b style="font-family:var(--f-mono)">F<sub>N,A</sub> = F<sub>G</sub> · (x<sub>S</sub> − x<sub>St</sub>) / (x<sub>A</sub> − x<sub>St</sub>)</b>
+        <dl><dt>F<sub>G</sub></dt><dd>Gewichtskraft des ganzen Roboters mit Akku: F<sub>G</sub> = m · g, g = 9,81 m/s²</dd>
+        <dt>x<sub>S</sub></dt><dd>Lage des Schwerpunkts (in Fahrtrichtung)</dd>
+        <dt>x<sub>A</sub>, x<sub>St</sub></dt><dd>Lage der Antriebsachse und der Stütze</dd></dl></div>
+      <p><b>Erkunden Sie:</b> Verschieben Sie den Schwerpunkt in der Animation. Wie verteilt sich die Gewichtskraft auf Stütze und Antriebsrad? Wo liegen die Grenzen? Halten Sie Ihre Beobachtung fest – Sie brauchen sie für Ihre Entscheidungen in S3 und S4.</p>
+    </div>
+    <figure class="anim" id="an-lever">
+      <svg viewBox="0 0 520 250" role="img" aria-label="Roboter von der Seite mit Kräften">
+        <line x1="10" y1="200" x2="510" y2="200" class="a-ground"/>
+        <g id="lv-robot">
+          <rect x="80" y="130" width="360" height="22" rx="3" class="a-board"/>
+          <polygon points="60,198 80,152 80,190" class="a-scoop"/>
+          <circle cx="400" cy="178" r="22" class="a-wheel"/><circle cx="400" cy="178" r="4" class="a-hub"/>
+          <circle cx="110" cy="190" r="10" class="a-wheel"/>
+          <g id="lv-cg"><circle r="11" class="a-cg"/><path d="M-11 0H11M0 -11V11" class="a-cgx"/></g>
+        </g>
+        <g id="lv-arrows"></g>
+        <text x="110" y="228" text-anchor="middle" class="a-lbl">Stütze</text>
+        <text x="400" y="228" text-anchor="middle" class="a-lbl">Antriebsrad</text>
+      </svg>
+      <figcaption>
+        <div class="anim-ctl"><label>Lage des Schwerpunkts <input type="range" id="lv-x" min="60" max="470" step="1" value="250"></label>
+        <button type="button" class="btn ghost" id="lv-play">▶ Akku nach hinten schieben</button></div>
+        <div class="anim-read" id="lv-read"></div>
+      </figcaption>
+    </figure>
+    <label class="f">Unsere Beobachtung<textarea data-save id="s1-beob"></textarea></label>
+  </div>
+  <div class="sheet">
+    <div class="task-head"><span class="tag">S1 · 1.4</span><h2>Schwerpunkt aus Teilmassen</h2></div>
+    <div class="prose">
+      <p>Den Schwerpunkt mehrerer Teile berechnen Sie wie einen gewichteten Mittelwert – getrennt für jede Richtung:</p>
+      <div class="case"><b style="font-family:var(--f-mono)">x<sub>S</sub> = Σ(m<sub>i</sub> · x<sub>i</sub>) / Σ m<sub>i</sub> &nbsp;&nbsp; y<sub>S</sub> = Σ(m<sub>i</sub> · y<sub>i</sub>) / Σ m<sub>i</sub></b></div>
+      <p><b>Bohrungen und Ausschnitte</b> rechnen Sie als <b>negative Masse</b>: Die fehlende Masse m = ρ · V wird mit ihrer Lage abgezogen. Dadurch wandert der Schwerpunkt der Platte von der Bohrung weg – genau wie beim Auswuchten eines Rades, wo Material an der „schweren“ Stelle abgebohrt wird.</p>
+    </div>
+    <figure class="anim" id="an-cg">
+      <svg viewBox="0 0 520 240" role="img" aria-label="Grundplatte von oben mit Aussparung">
+        <rect x="60" y="30" width="400" height="180" class="a-plate"/>
+        <circle id="cg-hole" cx="150" cy="120" r="0" class="a-hole"/>
+        <g id="cg-mark"><circle r="9" class="a-cg"/><path d="M-14 0H14M0 -14V14" class="a-cgx"/></g>
+        <g id="cg-ghost" opacity=".35"><path d="M-10 0H10M0 -10V10" class="a-cgx"/></g>
+        <text x="60" y="226" class="a-lbl">vorne</text><text x="460" y="226" text-anchor="end" class="a-lbl">hinten</text>
+      </svg>
+      <figcaption>
+        <div class="anim-ctl"><button type="button" class="btn ghost" id="cg-play">▶ Aussparung lasern</button><label>Durchmesser <input type="range" id="cg-d" min="0" max="150" step="1" value="0"></label></div>
+        <div class="anim-read" id="cg-read"></div>
+      </figcaption>
+    </figure>
+  </div>
+  <div class="sheet">
+    <div class="task-head"><span class="tag">S1 · 1.5</span><h2>Lernkontrolle</h2></div>
+    <div class="rows" id="quiz"></div>
+    <div class="btns"><button type="button" class="btn" id="quiz-check">Prüfen</button><span class="score" id="quiz-score"></span></div>
+  </div>
+  <div class="nextbar"><button type="button" class="btn ghost" data-go="uebersicht">Zurück</button><button type="button" class="btn" data-go="s2">Weiter zu S2</button></div>
+</section>
+
+<!-- ================= S2 ================= -->
+<section class="panel" data-panel="s2" hidden>
+  <div class="sheet">
+    <div class="task-head"><span class="tag team">S2 · Versuch</span><h2>Haftreibungszahl messen</h2></div>
+    <div class="prose">
+      <p><b>Schiefe Ebene:</b> Legen Sie den Probekörper auf das Brett mit Arena-Belag. Heben Sie ein Ende langsam an, bis der Körper gerade losrutscht. Messen Sie dann die Brettlänge L und die Höhe h des angehobenen Endes (oder direkt den Winkel α). Es gilt:</p>
+      <div class="case"><b style="font-family:var(--f-mono)">μ<sub>0</sub> = tan α = h / √(L² − h²)</b></div>
+      <ul>
+        <li>Je Werkstoff mindestens <b>3 Messungen</b>, Belag vorher mit einem trockenen Tuch abwischen.</li>
+        <li>Langsam und gleichmäßig anheben – ein Ruck verfälscht das Ergebnis.</li>
+        <li>Notieren Sie Auffälligkeiten (Körper kippt, Belag verschmutzt) in der Bemerkung.</li>
+      </ul>
+    </div>
+    <div class="btns"><label class="f" style="grid-template-columns:auto auto;align-items:center">Messung
+      <select id="me-method" data-save style="width:auto"><option value="A">Höhe h und Brettlänge L gemessen</option><option value="W">Winkel α direkt gemessen</option></select></label></div>
+    <div class="tablewrap"><table class="tp proto" id="me-meas"></table></div>
+    <div class="btns"><button type="button" class="btn ghost" id="me-add">Werkstoff hinzufügen</button></div>
+  </div>
+  <div class="sheet">
+    <div class="task-head"><span class="tag">S2 · Vergleich</span><h2>Ihre Messwerte und Richtwerte</h2></div>
+    <div id="me-compare"></div>
+    <p class="muted" style="font-size:.88rem">Richtwerte für trockene, saubere Flächen auf glattem, lackiertem Untergrund. Sie schwanken je nach Härte, Oberfläche und Belag stark – Ihre Messung gilt.</p>
+    <label class="f">Welche Lauffläche wählen Sie und warum? <span class="hint">Messwert, Fertigbarkeit (3D-Druck, Zukauf), Verschleiß, Gewicht</span>
+      <textarea data-save id="me-choice"></textarea></label>
+  </div>
+  <div class="nextbar"><button type="button" class="btn ghost" data-go="s1">Zurück</button><button type="button" class="btn" data-go="s3">Weiter zu S3</button></div>
+</section>
+
+<!-- ================= S3 ================= -->
+<section class="panel" data-panel="s3" hidden>
+  <div class="sheet">
+    <div class="task-head"><span class="tag">S3</span><h2>Schubkraft: Reifen oder Motor – wer begrenzt?</h2></div>
+    <div class="prose">
+      <p>Ihr Roboter schiebt mit der <b>kleineren</b> von zwei Kräften:</p>
+      <ul>
+        <li><b>Traktion:</b> F<sub>T</sub> = μ<sub>0</sub> · F<sub>N,A</sub> (Reifen haftet gerade noch)</li>
+        <li><b>Motor:</b> Die beiden Getriebemotoren 50:1 liefern mit Rad Ø 32 mm nutzbar ca. <b>6,3 N</b> zusammen. Bei anderem Raddurchmesser d gilt F<sub>M</sub> ≈ 6,3 N · 32 mm / d (größeres Rad = weniger Kraft, mehr Tempo).</li>
+      </ul>
+    </div>
+    <figure class="anim" id="an-push">
+      <svg viewBox="0 0 520 170" role="img" aria-label="Roboter schiebt Gegner">
+        <line x1="10" y1="140" x2="510" y2="140" class="a-ground"/>
+        <g id="ps-me"><rect x="0" y="92" width="120" height="30" rx="4" class="a-board"/><polygon points="120,138 140,138 120,104" class="a-scoop"/>
+          <g id="ps-wheel" transform="translate(30 122)"><circle r="18" class="a-wheel"/><path d="M-18 0H18M0 -18V18" class="a-spoke"/></g></g>
+        <g id="ps-opp"><rect x="0" y="88" width="110" height="52" rx="4" class="a-opp"/><text x="55" y="119" text-anchor="middle" class="a-lbl" style="fill:#fff">Gegner</text></g>
+        <text id="ps-tag" x="260" y="34" text-anchor="middle" class="a-val" style="font-size:12px"></text>
+      </svg>
+      <figcaption><div class="anim-ctl"><button type="button" class="btn ghost" id="ps-play">▶ Schieben mit Ihren Werten</button></div></figcaption>
+    </figure>
+    <div class="apgrid">
+      <label class="f">Masse ohne Akku m in g <span class="hint">max. 650 g</span><input type="text" inputmode="decimal" data-save id="s3-m" value="600"></label>
+      <label class="f">Akku + Halter in g<input type="text" inputmode="decimal" data-save id="s3-ma" value="62"></label>
+      <label class="f">Raddurchmesser d in mm<input type="text" inputmode="decimal" data-save id="s3-d" value="32"></label>
+      <label class="f"><span>Haftreibungszahl μ<sub>0</sub></span><input type="text" inputmode="decimal" data-save id="s3-mu" value="0,8"></label>
+      <label class="f">Anteil Gewicht auf Antriebsrädern in %<span class="hint">aus S4, ohne S4: 70</span><input type="text" inputmode="decimal" data-save id="s3-a" value="70"></label>
+      <div class="f"><span>&nbsp;</span><button type="button" class="btn ghost" id="s3-from">Werte aus S2/S4 übernehmen</button></div>
+    </div>
+    <div id="s3-out"></div>
+    <div class="prose"><p><b>Varianten vergleichen:</b> Welche Größen können Sie bei Ihrem Roboter beeinflussen? Legen Sie mindestens drei eigene Varianten an. Leere Felder übernehmen den Wert von oben.</p></div>
+    <div class="tablewrap"><table class="tp proto" id="s3-tab"></table></div>
+    <div class="btns"><button type="button" class="btn ghost" id="var-add">Variante hinzufügen</button></div>
+    <label class="f">Wofür entscheiden Sie sich und warum? <span class="hint">Begründen Sie mit Ihren Varianten. Welche Folgen hat Ihre Entscheidung für das Drag-Race?</span>
+      <textarea data-save id="s3-text"></textarea></label>
+  </div>
+  <div class="nextbar"><button type="button" class="btn ghost" data-go="s2">Zurück</button><button type="button" class="btn" data-go="s4">Weiter zu S4</button></div>
+</section>
+
+<!-- ================= S4 ================= -->
+<section class="panel" data-panel="s4" hidden>
+  <div class="sheet">
+    <div class="task-head"><span class="tag team">S4 · 4.1</span><h2>Grundplatte</h2></div>
+    <div class="prose"><p>Koordinaten in mm, Ursprung an der <b>vorderen linken Ecke</b> (von oben gesehen): x in Fahrtrichtung nach hinten, y nach rechts. Grundfläche höchstens DIN A5 (148 × 210 mm).</p></div>
+    <div class="apgrid">
+      <label class="f">Länge L in x (mm)<input type="text" inputmode="decimal" data-save id="p-L" value="190"></label>
+      <label class="f">Breite B in y (mm)<input type="text" inputmode="decimal" data-save id="p-B" value="140"></label>
+      <label class="f">Dicke t (mm)<input type="text" inputmode="decimal" data-save id="p-t" value="4"></label>
+      <label class="f">Werkstoff<select data-save id="p-mat">
+        <option value="0.50">Pappel-Sperrholz (Laser) · ρ ≈ 0,50 g/cm³</option>
+        <option value="0.70">Birke-Sperrholz · ρ ≈ 0,70 g/cm³</option>
+        <option value="0.75">MDF · ρ ≈ 0,75 g/cm³</option>
+        <option value="1.24">PLA massiv · ρ ≈ 1,24 g/cm³</option>
+        <option value="0.62">PLA 3D-Druck, ca. 50 % Füllung · ρ ≈ 0,62 g/cm³</option>
+        <option value="x">eigener Wert</option></select></label>
+      <label class="f">eigene Dichte in g/cm³<span class="hint">nur bei „eigener Wert“, oder: Platte wiegen und hier m/V eintragen</span><input type="text" inputmode="decimal" data-save id="p-rho" value=""></label>
+    </div>
+  </div>
+  <div class="sheet">
+    <div class="task-head"><span class="tag team">S4 · 4.2</span><h2>Bohrungen und Ausschnitte</h2></div>
+    <p class="muted" style="font-size:.9rem">Lage = Mittelpunkt. Kreis: Durchmesser eintragen. Rechteck: Maß in x und y.</p>
+    <div class="tablewrap"><table class="tp proto" id="holes"></table></div>
+    <div class="btns"><button type="button" class="btn ghost" id="hole-add">Bohrung/Ausschnitt hinzufügen</button></div>
+  </div>
+  <div class="sheet">
+    <div class="task-head"><span class="tag team">S4 · 4.3</span><h2>Komponenten</h2></div>
+    <p class="muted" style="font-size:.9rem">Bauteilzeichnungen aus der Komponenten-Werkstatt. Die Massen sind <b>Richtwerte</b> – wiegen Sie Ihre Teile und tragen Sie die gemessenen Werte ein. Lage = Schwerpunkt des Bauteils (bei symmetrischen Teilen die Mitte). Der Akku zählt nicht zur 650-g-Grenze, aber zum Schwerpunkt.</p>
+    <div class="tablewrap"><table class="tp proto" id="comps"></table></div>
+    <div class="btns"><button type="button" class="btn ghost" id="comp-add">Komponente hinzufügen</button><button type="button" class="btn ghost" id="comp-reset">Richtwerte neu laden</button></div>
+  </div>
+  <div class="sheet">
+    <div class="task-head"><span class="tag team">S4 · 4.4</span><h2>Achse, Stütze und Ergebnis</h2></div>
+    <div class="apgrid">
+      <label class="f"><span>Antriebsachse x<sub>A</sub> (mm)</span><input type="text" inputmode="decimal" data-save id="ax-A" value="150"></label>
+      <label class="f"><span>Stütze x<sub>St</sub> (mm)</span><span class="hint">Gleiter, Kugelrolle oder Schaufelkante</span><input type="text" inputmode="decimal" data-save id="ax-S" value="15"></label>
+      <div></div>
+    </div>
+    <div id="cg-out"></div>
+    <div class="pspscroll" id="cg-svg"></div>
+    <label class="f">Welche Anordnung wählen Sie und warum? <span class="hint">Probieren Sie mindestens zwei Anordnungen aus, notieren Sie die Ergebnisse und begründen Sie Ihre Wahl mit Ihren Zahlen.</span>
+      <textarea data-save id="s4-text"></textarea></label>
+  </div>
+  <div class="nextbar"><button type="button" class="btn ghost" data-go="s3">Zurück</button><button type="button" class="btn" data-go="gate">Weiter zur Freigabe</button></div>
+</section>
+
+<!-- ================= GATE ================= -->
+<section class="panel" data-panel="gate" hidden>
+  <div class="sheet">
+    <div class="task-head"><span class="tag ln">Gate M1</span><h2>Freigabe: Ergebnisblatt</h2></div>
+    <div class="apgrid">
+      <label class="f">Team<input type="text" data-save id="g-team"></label>
+      <label class="f">Partnerteam (Prüfung)<input type="text" data-save id="g-peer"></label>
+      <div></div>
+    </div>
+    <div class="prose"><p><b>Ihre Konstruktionsentscheidungen.</b> Tragen Sie zu jeder Entscheidung ein, was Sie gewählt haben und womit Sie es begründen (Messwert, Rechnung, Variante).</p></div>
+    <div class="tablewrap"><table class="tp proto" id="g-dec"><thead><tr><th>Entscheidung</th><th>Unsere Wahl</th><th>Begründung mit Zahlen</th></tr></thead><tbody></tbody></table></div>
+    <div id="g-sum"></div>
+    <div class="checks" id="g-checks">
+      <label><input type="checkbox" data-save id="c1"> Je Werkstoff mindestens 3 Messungen, Mittelwert gebildet</label>
+      <label><input type="checkbox" data-save id="c2"> Lauffläche gewählt und mit Messwert begründet</label>
+      <label><input type="checkbox" data-save id="c3"> Komponentenmassen gewogen (nicht nur Richtwerte)</label>
+      <label><input type="checkbox" data-save id="c4"> Masse ohne Akku ≤ 650 g, Grundfläche ≤ DIN A5</label>
+      <label><input type="checkbox" data-save id="c5"> Jede Entscheidung ist mit eigenen Mess- oder Rechenwerten begründet; mindestens zwei Varianten wurden verglichen</label>
+      <label><input type="checkbox" data-save id="c6"> Partnerteam hat die Rechnung nachvollzogen</label>
+    </div>
+    <label class="f">Rückmeldung des Partnerteams<textarea data-save id="g-fb"></textarea></label>
+    <div class="btns"><button type="button" class="btn stamp" id="g-dl">Ergebnisblatt herunterladen</button><span class="muted" style="font-size:.88rem">Datei in der Teams-Aufgabe abgeben.</span></div>
+  </div>
+  <div class="nextbar"><button type="button" class="btn ghost" data-go="s4">Zurück</button><span></span></div>
+</section>
+</div>
+<script>
+(function(){
+"use strict";
+const P="me1_";
+const G=9.81, FM32=6.3, LIMIT=650;
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const num=v=>{if(v===undefined||v===null)return NaN;const s=String(v).trim().replace(",",".");return s===""?NaN:Number(s)};
+const f=(x,d=1)=>isFinite(x)?x.toLocaleString("de-DE",{minimumFractionDigits:d,maximumFractionDigits:d}):"–";
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const ls={get(k,d){try{const v=localStorage.getItem(P+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(P+k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- Tabs ---------- */
+function show(tab){
+  $$("section.panel").forEach(p=>p.hidden=p.dataset.panel!==tab);
+  $$("nav.tabs button[role=tab]").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===tab?"true":"false"));
+  ls.set("tab",tab); if(tab==="s3")calcS3(); if(tab==="s4")calcCG(); if(tab==="gate")summary();
+  window.scrollTo({top:0,behavior:"instant"});
+}
+$$("nav.tabs button[role=tab]").forEach(b=>b.addEventListener("click",()=>show(b.dataset.tab)));
+$$("[data-go]").forEach(b=>b.addEventListener("click",()=>show(b.dataset.go)));
+
+/* ---------- einfache Felder speichern ---------- */
+function bindSave(){
+  $$("[data-save]").forEach(el=>{
+    const v=ls.get("f_"+el.id,null);
+    if(v!==null){ if(el.type==="checkbox")el.checked=v; else el.value=v; }
+    const ev=(el.tagName==="SELECT"||el.type==="checkbox")?"change":"input";
+    el.addEventListener(ev,()=>{ls.set("f_"+el.id,el.type==="checkbox"?el.checked:el.value);recalc();});
+  });
+}
+
+/* ---------- S1 Quiz ---------- */
+const QUIZ=[
+ {q:"Wovon hängt die größte Haftreibungskraft eines Rades ab?",o:["von der Auflagefläche des Reifens","von Normalkraft und Werkstoffpaarung","nur vom Motor"],a:1,e:"F_R,max = μ0 · F_N. Die Fläche geht im Modell nicht ein."},
+ {q:"Schiefe Ebene, Brettlänge L = 500 mm: Der Probekörper rutscht bei h = 250 mm los. Wie groß ist μ0?",o:["0,50","0,58","0,87"],a:1,e:"tan α = h / √(L² − h²) = 250 / 433 = 0,58."},
+ {q:"In die Grundplatte wird vorne eine große Aussparung gelasert. Wohin wandert der Schwerpunkt der Platte?",o:["nach vorne, zur Aussparung","nach hinten, weg von der Aussparung","bleibt gleich"],a:1,e:"Die Aussparung ist eine negative Masse: Der Schwerpunkt wandert von ihr weg."},
+ {q:"Stütze bei x = 20 mm, Antriebsachse bei x = 170 mm, Schwerpunkt bei x = 120 mm. Welcher Anteil der Gewichtskraft liegt auf den Antriebsrädern?",o:["33 %","67 %","71 %"],a:1,e:"(120 − 20) / (170 − 20) = 100 / 150 = 0,67."},
+ {q:"Roboter mit Akku 0,5 kg, davon 60 % auf den Antriebsrädern, μ0 = 0,8. Wie groß ist die Traktionsgrenze F_T?",o:["0,24 N","2,35 N","3,92 N"],a:1,e:"F_T = μ0 · F_N,A = 0,8 · 0,5 kg · 9,81 m/s² · 0,6 = 2,35 N."}
+];
+function quiz(){
+  const box=$("#quiz"); const ans=ls.get("quiz",{});
+  box.innerHTML=QUIZ.map((x,i)=>`<div class="row" id="qz${i}"><div class="txt"><b>${i+1}.</b> ${esc(x.q)}</div>
+   <select data-q="${i}"><option value="">– wählen –</option>${x.o.map((o,j)=>`<option value="${j}"${ans[i]==j?" selected":""}>${esc(o)}</option>`).join("")}</select></div>`).join("");
+  box.querySelectorAll("select").forEach(s=>s.addEventListener("change",()=>{const a=ls.get("quiz",{});a[s.dataset.q]=s.value;ls.set("quiz",a)}));
+  $("#quiz-check").onclick=()=>{let ok=0;QUIZ.forEach((x,i)=>{const r=$("#qz"+i),v=r.querySelector("select").value;r.classList.remove("ok","bad");r.querySelector(".fb")?.remove();
+    if(v==="")return; const good=Number(v)===x.a; if(good)ok++; r.classList.add(good?"ok":"bad");
+    r.insertAdjacentHTML("beforeend",`<div class="fb">${good?"Richtig. ":"Noch nicht. "}${esc(x.e)}</div>`)});
+    $("#quiz-score").textContent=`${ok} von ${QUIZ.length} richtig`;};
+}
+
+/* ---------- S2 Messung ---------- */
+const MEAS0=[{n:"PLA (3D-Druck)",m:"",v:["","",""],b:""},{n:"TPU",m:"",v:["","",""],b:""},{n:"Gummi (z. B. Fahrradschlauch)",m:"",v:["","",""],b:""},{n:"Silikon",m:"",v:["","",""],b:""}];
+const RICHT=[["PLA, glatt","0,3 – 0,6"],["TPU (Shore 95A)","0,6 – 0,9"],["Gummi","0,7 – 1,0"],["Silikon","0,9 – 1,2"],["Holz auf lackiertem Holz","0,4 – 0,6"]];
+let meas=ls.get("meas",null)||JSON.parse(JSON.stringify(MEAS0));
+function muOf(r,meth,L){
+  const vals=r.v.map(num).filter(isFinite); if(!vals.length)return {mu:NaN,each:[]};
+  let each;
+  if(meth==="A"){ if(!(L>0))return {mu:NaN,each:[]}; each=vals.map(h=>h>0&&h<L?h/Math.sqrt(L*L-h*h):NaN); }
+  else if(meth==="W"){ each=vals.map(a=>a>0&&a<90?Math.tan(a*Math.PI/180):NaN); }
+  else { const m=num(r.m); if(!(m>0))return {mu:NaN,each:[]}; each=vals.map(F=>F/(m/1000*G)); }
+  each=each.filter(isFinite); return {mu:each.length?each.reduce((a,b)=>a+b,0)/each.length:NaN,each};
+}
+function drawMeas(){
+  const meth=$("#me-method").value, t=$("#me-meas");
+  const head=meth==="A"?"Höhe h in mm":meth==="W"?"Winkel α in °":"Kraft F<sub>max</sub> in N";
+  const Lrow=meth==="A"?`<caption style="text-align:left;padding-bottom:8px"><label class="f" style="grid-template-columns:auto 120px;align-items:center;justify-content:start">Brettlänge L in mm <input type="text" inputmode="decimal" id="me-L" value="${esc(ls.get("L",""))}"></label></caption>`:"";
+  t.innerHTML=Lrow+`<thead><tr><th>Werkstoff</th>${meth==="B"?"<th>Masse Körper in g</th>":""}<th>${head} · 1</th><th>2</th><th>3</th><th>μ<sub>0</sub> Mittel</th><th>Bemerkung</th><th></th></tr></thead><tbody>`+
+   meas.map((r,i)=>`<tr data-i="${i}"><td><input type="text" data-k="n" value="${esc(r.n)}"></td>${meth==="B"?`<td><input type="text" inputmode="decimal" data-k="m" value="${esc(r.m)}"></td>`:""}
+   ${[0,1,2].map(j=>`<td><input type="text" inputmode="decimal" data-k="v${j}" value="${esc(r.v[j])}" style="width:80px"></td>`).join("")}
+   <td class="score" data-mu></td><td><input type="text" data-k="b" value="${esc(r.b)}"></td><td><button type="button" class="mini" data-del title="Zeile löschen">✕</button></td></tr>`).join("")+"</tbody>";
+  t.querySelectorAll("input").forEach(inp=>inp.addEventListener("input",()=>{
+    if(inp.id==="me-L"){ls.set("L",inp.value);updMu();return;}
+    const i=+inp.closest("tr").dataset.i,k=inp.dataset.k;
+    if(k[0]==="v")meas[i].v[+k[1]]=inp.value; else meas[i][k]=inp.value; ls.set("meas",meas); updMu();}));
+  t.querySelectorAll("[data-del]").forEach(b=>b.addEventListener("click",()=>{meas.splice(+b.closest("tr").dataset.i,1);ls.set("meas",meas);drawMeas();}));
+  updMu();
+}
+function updMu(){
+  const meth=$("#me-method").value, L=num(ls.get("L",""));
+  $$("#me-meas tbody tr").forEach(tr=>{const r=meas[+tr.dataset.i],x=muOf(r,meth,L);tr.querySelector("[data-mu]").textContent=isFinite(x.mu)?f(x.mu,2)+(x.each.length<3?" ("+x.each.length+")":""):"–";});
+  compare();
+}
+function measured(){const meth=$("#me-method").value,L=num(ls.get("L",""));return meas.map(r=>({n:r.n,mu:muOf(r,meth,L).mu,k:muOf(r,meth,L).each.length})).filter(x=>isFinite(x.mu));}
+function compare(){
+  const ms=measured(); const mx=Math.max(1.2,...ms.map(x=>x.mu));
+  const bars=ms.length?`<div style="display:grid;gap:6px;margin-bottom:10px">${ms.map(x=>`<div style="display:grid;grid-template-columns:minmax(120px,220px) 1fr 60px;gap:8px;align-items:center;font-size:.9rem"><span>${esc(x.n)}</span><span style="background:var(--line-soft);height:14px;position:relative"><span style="position:absolute;left:0;top:0;bottom:0;width:${Math.min(100,x.mu/mx*100)}%;background:var(--accent)"></span></span><b class="score">${f(x.mu,2)}</b></div>`).join("")}</div>`:`<p class="muted">Noch keine vollständigen Messungen.</p>`;
+  $("#me-compare").innerHTML=bars+`<div class="tablewrap"><table class="tp proto"><thead><tr><th>Paarung (Richtwert)</th><th>μ<sub>0</sub> trocken</th></tr></thead><tbody>${RICHT.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</tbody></table></div>`;
+}
+
+/* ---------- S3 Schubkraft ---------- */
+function s3vals(){return {m:num($("#s3-m").value),ma:num($("#s3-ma").value),d:num($("#s3-d").value),mu:num($("#s3-mu").value),a:num($("#s3-a").value)/100};}
+function calcS3(){
+  const v=s3vals(), out=$("#s3-out");
+  if(![v.m,v.ma,v.d,v.mu,v.a].every(isFinite)||v.d<=0){out.innerHTML=`<div class="toast bad">Bitte alle Werte als Zahl eintragen.</div>`;return;}
+  const FG=(v.m+v.ma)/1000*G, FNA=FG*v.a, FT=v.mu*FNA, FM=FM32*32/v.d, F=Math.min(FT,FM), mustar=FM/FNA;
+  const lim=FT<FM?"<b>Traktion</b> (Reifen rutscht zuerst)":"<b>Motor</b> (Reifen haftet noch, Motor bleibt stehen)";
+  const warn=v.m>LIMIT?`<div class="toast bad">Masse ohne Akku über 650 g – Regel verletzt.</div>`:"";
+  out.innerHTML=warn+`<div class="case"><dl>
+   <dt>F<sub>G</sub></dt><dd>(${f(v.m,0)} g + ${f(v.ma,0)} g) · 9,81 m/s² = <b>${f(FG,2)} N</b></dd>
+   <dt>F<sub>N,A</sub></dt><dd>${f(v.a*100,0)} % · ${f(FG,2)} N = <b>${f(FNA,2)} N</b></dd>
+   <dt>F<sub>T</sub></dt><dd>${f(v.mu,2)} · ${f(FNA,2)} N = <b>${f(FT,2)} N</b></dd>
+   <dt>F<sub>M</sub></dt><dd>6,3 N · 32 mm / ${f(v.d,0)} mm = <b>${f(FM,2)} N</b></dd>
+   <dt>Schub</dt><dd><b>${f(F,2)} N</b> – begrenzt durch ${lim}</dd>
+   <dt>Kipppunkt</dt><dd>μ<sub>0</sub>* = F<sub>M</sub> / F<sub>N,A</sub> = <b>${f(mustar,2)}</b> – bei diesem μ<sub>0</sub> wären Traktion und Motorgrenze gleich groß.</dd></dl></div>`;
+  ls.set("res_s3",{FG,FNA,FT,FM,F,mustar,mu:v.mu,d:v.d,a:v.a});
+  drawVar(v);
+}
+let vars=ls.get("s3var",null)||[{n:"",m:"",mu:"",d:"",a:""},{n:"",m:"",mu:"",d:"",a:""},{n:"",m:"",mu:"",d:"",a:""}];
+function drawVar(v){
+  const t=$("#s3-tab"); if(!t)return;
+  const calc=(m,mu,d,a)=>{const FN=(m+v.ma)/1000*G*a,ft=mu*FN,fm=FM32*32/d;return [ft,fm,Math.min(ft,fm)];};
+  const own=calc(v.m,v.mu,v.d,v.a);
+  t.innerHTML=`<thead><tr><th>Variante</th><th>m ohne Akku in g</th><th>μ<sub>0</sub></th><th>d in mm</th><th>Achslast in %</th><th>F<sub>T</sub> in N</th><th>F<sub>M</sub> in N</th><th>Schub in N</th><th></th></tr></thead><tbody>
+   <tr><td><b>Ihr Roboter (oben)</b></td><td>${f(v.m,0)}</td><td>${f(v.mu,2)}</td><td>${f(v.d,0)}</td><td>${f(v.a*100,0)}</td><td>${f(own[0],2)}</td><td>${f(own[1],2)}</td><td><b>${f(own[2],2)}</b></td><td></td></tr>`+
+   vars.map((r,i)=>`<tr data-i="${i}"><td><input type="text" data-k="n" placeholder="Name der Variante" value="${esc(r.n)}"></td>${["m","mu","d","a"].map(k=>`<td><input type="text" inputmode="decimal" data-k="${k}" placeholder="= oben" value="${esc(r[k])}" style="width:80px"></td>`).join("")}<td data-r="0"></td><td data-r="1"></td><td data-r="2" style="font-weight:700"></td><td><button type="button" class="mini" data-del>✕</button></td></tr>`).join("")+"</tbody>";
+  const upd=tr=>{const r=vars[+tr.dataset.i];const m=isFinite(num(r.m))?num(r.m):v.m,mu=isFinite(num(r.mu))?num(r.mu):v.mu,d=isFinite(num(r.d))&&num(r.d)>0?num(r.d):v.d,a=isFinite(num(r.a))?num(r.a)/100:v.a;const c=calc(m,mu,d,a);[0,1,2].forEach(k=>tr.querySelector(`[data-r="${k}"]`).textContent=f(c[k],2));};
+  t.querySelectorAll("tr[data-i]").forEach(upd);
+  t.querySelectorAll("input").forEach(el=>el.addEventListener("input",()=>{vars[+el.closest("tr").dataset.i][el.dataset.k]=el.value;ls.set("s3var",vars);upd(el.closest("tr"));}));
+  t.querySelectorAll("[data-del]").forEach(b=>b.addEventListener("click",()=>{vars.splice(+b.closest("tr").dataset.i,1);ls.set("s3var",vars);calcS3();}));
+}
+$("#var-add").addEventListener("click",()=>{vars.push({n:"",m:"",mu:"",d:"",a:""});ls.set("s3var",vars);calcS3();});
+$("#s3-from").addEventListener("click",()=>{
+  const ms=measured(), cg=ls.get("res_cg",null);
+  if(ms.length){const best=ms.reduce((a,b)=>b.mu>a.mu?b:a); $("#s3-mu").value=f(best.mu,2); ls.set("f_s3-mu",$("#s3-mu").value);}
+  if(cg&&isFinite(cg.a)){ $("#s3-a").value=f(Math.max(0,Math.min(1,cg.a))*100,0); ls.set("f_s3-a",$("#s3-a").value);
+    $("#s3-m").value=f(cg.mNo,0); ls.set("f_s3-m",$("#s3-m").value); $("#s3-ma").value=f(cg.mAk,0); ls.set("f_s3-ma",$("#s3-ma").value);}
+  calcS3();
+});
+
+/* ---------- S4 Schwerpunkt ---------- */
+const HOLES0=[{n:"Radausschnitt links",t:"R",x:"150",y:"8",d:"",a:"40",b:"16"},{n:"Radausschnitt rechts",t:"R",x:"150",y:"132",d:"",a:"40",b:"16"},{n:"Kabeldurchführung",t:"K",x:"100",y:"70",d:"12",a:"",b:""},{n:"Befestigung 4 × Ø 3,2",t:"K",x:"95",y:"70",d:"6.4",a:"",b:""}];
+const COMPS0=[
+ {n:"Controller FireBeetle 2",m:"6",x:"100",y:"70",ak:false},{n:"Motortreiber",m:"5",x:"118",y:"70",ak:false},
+ {n:"Step-up-Wandler",m:"20",x:"75",y:"45",ak:false},{n:"Motor links (50:1)",m:"10",x:"150",y:"24",ak:false},
+ {n:"Motor rechts (50:1)",m:"10",x:"150",y:"116",ak:false},{n:"Rad links",m:"8",x:"150",y:"8",ak:false},
+ {n:"Rad rechts",m:"8",x:"150",y:"132",ak:false},{n:"Graustufensensoren vorne (2)",m:"6",x:"10",y:"70",ak:false},
+ {n:"Graustufensensoren hinten (2)",m:"6",x:"182",y:"70",ak:false},{n:"Ultraschallsensor",m:"10",x:"12",y:"70",ak:false},
+ {n:"Schaufel",m:"35",x:"3",y:"70",ak:false},{n:"Kabel, Schrauben, Kleinteile",m:"15",x:"95",y:"70",ak:false},
+ {n:"Akku 18650 + Halter",m:"62",x:"125",y:"70",ak:true}];
+let holes=ls.get("holes",null)||JSON.parse(JSON.stringify(HOLES0));
+let comps=ls.get("comps",null)||JSON.parse(JSON.stringify(COMPS0));
+function rho(){const v=$("#p-mat").value;return v==="x"?num($("#p-rho").value):Number(v);}
+function drawHoles(){
+  const t=$("#holes");
+  t.innerHTML=`<thead><tr><th>Bezeichnung</th><th>Form</th><th>x</th><th>y</th><th>Ø d</th><th>Maß x</th><th>Maß y</th><th>Masse in g</th><th></th></tr></thead><tbody>`+
+   holes.map((h,i)=>`<tr data-i="${i}"><td><input type="text" data-k="n" value="${esc(h.n)}"></td><td><select data-k="t" style="width:auto"><option value="K"${h.t==="K"?" selected":""}>Kreis</option><option value="R"${h.t==="R"?" selected":""}>Rechteck</option></select></td>
+   ${["x","y","d","a","b"].map(k=>`<td><input type="text" inputmode="decimal" data-k="${k}" value="${esc(h[k])}" style="width:70px"${(h.t==="K"&&(k==="a"||k==="b"))||(h.t==="R"&&k==="d")?" disabled":""}></td>`).join("")}
+   <td class="score" data-hm></td><td><button type="button" class="mini" data-del>✕</button></td></tr>`).join("")+"</tbody>";
+  t.querySelectorAll("input,select").forEach(el=>el.addEventListener(el.tagName==="SELECT"?"change":"input",()=>{const i=+el.closest("tr").dataset.i;holes[i][el.dataset.k]=el.value;ls.set("holes",holes);if(el.tagName==="SELECT")drawHoles();else calcCG();}));
+  t.querySelectorAll("[data-del]").forEach(b=>b.addEventListener("click",()=>{holes.splice(+b.closest("tr").dataset.i,1);ls.set("holes",holes);drawHoles();}));
+  calcCG();
+}
+
+const ICONS={"akkuhalter": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20540%20220%27%20font-family%3D%27Segoe%20UI%2C%20Arial%2C%20Helvetica%2C%20sans-serif%27%3E%3Ctitle%3EAkkuhalter%20mit%20zwei%20Kabeln%3C/title%3E%3Crect%20x%3D%2720%27%20y%3D%2760%27%20width%3D%27400%27%20height%3D%27110%27%20rx%3D%2710%27%20fill%3D%27%231d1e20%27%20stroke%3D%27%233a3c40%27%20stroke-width%3D%273%27/%3E%3Crect%20x%3D%2748%27%20y%3D%2778%27%20width%3D%27344%27%20height%3D%2774%27%20rx%3D%2730%27%20fill%3D%27%232b2d30%27/%3E%3Crect%20x%3D%27200%27%20y%3D%27108%27%20width%3D%2740%27%20height%3D%2714%27%20rx%3D%277%27%20fill%3D%27%23121314%27/%3E%3Cpath%20d%3D%27M50%2090%20q10%206%200%2012%20q-10%206%200%2012%20q10%206%200%2012%20q-10%206%200%2012%27%20stroke%3D%27%23c7c9cc%27%20stroke-width%3D%274%27%20fill%3D%27none%27/%3E%3Crect%20x%3D%27384%27%20y%3D%2794%27%20width%3D%2710%27%20height%3D%2742%27%20rx%3D%272%27%20fill%3D%27%23c7c9cc%27/%3E%3Cpath%20d%3D%27M418%2096%20C470%2096%20480%2050%20530%2040%27%20stroke%3D%27%23d22%27%20stroke-width%3D%276%27%20fill%3D%27none%27/%3E%3Cpath%20d%3D%27M418%20108%20C476%20110%20486%2066%20530%2058%27%20stroke%3D%27%23111%27%20stroke-width%3D%276%27%20fill%3D%27none%27/%3E%3C/svg%3E", "firebeetle": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20580%20640%27%20font-family%3D%27Segoe%20UI%2C%20Arial%2C%20Helvetica%2C%20sans-serif%27%3E%3Ctitle%3EMikrocontroller%20mit%20Erweiterungsplatine%3C/title%3E%3Crect%20x%3D%2710%27%20y%3D%2710%27%20width%3D%27560%27%20height%3D%27620%27%20rx%3D%2714%27%20fill%3D%27%2317191c%27%20stroke%3D%27%2333373d%27%20stroke-width%3D%272%27/%3E%3Ccircle%20cx%3D%27540%27%20cy%3D%2740%27%20r%3D%2720%27%20fill%3D%27%23d9a845%27%20stroke%3D%27%23a87d26%27%20stroke-width%3D%272%27/%3E%3Ccircle%20cx%3D%27556.0%27%20cy%3D%2740.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27553.9%27%20cy%3D%2748.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27548.0%27%20cy%3D%2753.9%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27540.0%27%20cy%3D%2756.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27532.0%27%20cy%3D%2753.9%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27526.1%27%20cy%3D%2748.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27524.0%27%20cy%3D%2740.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27526.1%27%20cy%3D%2732.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27532.0%27%20cy%3D%2726.1%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27540.0%27%20cy%3D%2724.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27548.0%27%20cy%3D%2726.1%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27553.9%27%20cy%3D%2732.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27540%27%20cy%3D%2740%27%20r%3D%2711.0%27%20fill%3D%27%23fff%27%20stroke%3D%27%23a87d26%27%20stroke-width%3D%271.5%27/%3E%3Ccircle%20cx%3D%27540%27%20cy%3D%27600%27%20r%3D%2720%27%20fill%3D%27%23d9a845%27%20stroke%3D%27%23a87d26%27%20stroke-width%3D%272%27/%3E%3Ccircle%20cx%3D%27556.0%27%20cy%3D%27600.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27553.9%27%20cy%3D%27608.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27548.0%27%20cy%3D%27613.9%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27540.0%27%20cy%3D%27616.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27532.0%27%20cy%3D%27613.9%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27526.1%27%20cy%3D%27608.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27524.0%27%20cy%3D%27600.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27526.1%27%20cy%3D%27592.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27532.0%27%20cy%3D%27586.1%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27540.0%27%20cy%3D%27584.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27548.0%27%20cy%3D%27586.1%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27553.9%27%20cy%3D%27592.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27540%27%20cy%3D%27600%27%20r%3D%2711.0%27%20fill%3D%27%23fff%27%20stroke%3D%27%23a87d26%27%20stroke-width%3D%271.5%27/%3E%3Crect%20x%3D%2722%27%20y%3D%2722%27%20width%3D%27196%27%20height%3D%27596%27%20rx%3D%2710%27%20fill%3D%27%23111214%27%20stroke%3D%27%234a4e55%27%20stroke-width%3D%273%27/%3E%3Crect%20x%3D%2730%27%20y%3D%2752%27%20width%3D%2714%27%20height%3D%2714%27%20fill%3D%27%23d9a845%27/%3E%3Crect%20x%3D%27196%27%20y%3D%2752%27%20width%3D%2714%27%20height%3D%2714%27%20fill%3D%27%23d9a845%27/%3E%3Crect%20x%3D%2730%27%20y%3D%2782%27%20width%3D%2714%27%20height%3D%2714%27%20fill%3D%27%23d9a845%27/%3E%3Crect%20x%3D%27196%27%20y%3D%2782%27%20width%3D%2714%27%20height%3D%2714%27%20fill%3D%27%23d9a845%27/%3E%3Crect%20x%3D%2730%27%20y%3D%27112%27%20width%3D%2714%27%20height%3D%2714%27%20fill%3D%27%23d9a845%27/%3E%3Crect%20x%3D%27196%27%20y%3D%27112%27%20width%3D%2714%27%20height%3D%2714%27%20fill%3D%27%23d9a845%27/%3E%3Crect%20x%3D%2730%27%20y%3D%27142%27%20width%3D%2714%27%20height%3D%2714%27%20fill%3D%27%23d9a845%27/%3E%3Crect%20x%3D%27196%27%20y%3D%27142%27%20width%3D%2714%27%20height%3D%2714%27%20fill%3D%27%23d9a845%27/%3E%3Crect%20x%3D%2730%27%20y%3D%27172%27%20width%3D%2714%27%20height%3D%2714%27%20fill%3D%27%23d9a845%27/%3E%3Crect%20x%3D%27196%27%20y%3D%27172%27%20width%3D%2714%27%20height%3D%2714%27%20fill%3D%27%23d9a845%27/%3E%3Crect%20x%3D%2730%27%20y%3D%27202%27%20width%3D%2714%27%20height%3D%2714%27%20fill%3D%27%23d9a845%27/%3E%3Crect%20x%3D%27196%27%20y%3D%27202%27%20width%3D%2714%27%20height%3D%2714%27%20fill%3D%27%23d9a845%27/%3E%3Crect%20x%3D%2730%27%20y%3D%27232%27%20width%3D%2714%27%20height%3D%2714%27%20fill%3D%27%23d9a845%27/%3E%3Crect%20x%3D%27196%27%20y%3D%27232%27%20width%3D%2714%27%20height%3D%2714%27%20fill%3D%27%23d9a845%27/%3E%3Crect%20x%3D%2730%27%20y%3D%27262%27%20width%3D%2714%27%20height%3D%2714%27%20fill%3D%27%23d9a845%27/%3E%3Crect%20x%3D%27196%27%20y%3D%27262%27%20width%3D%2714%27%20height%3D%2714%27%20fill%3D%27%23d9a845%27/%3E%3Crect%20x%3D%2730%27%20y%3D%27292%27%20width%3D%2714%27%20height%3D%2714%27%20fill%3D%27%23d9a845%27/%3E%3Crect%20x%3D%27196%27%20y%3D%27292%27%20width%3D%2714%27%20height%3D%2714%27%20fill%3D%27%23d9a845%27/%3E%3Crect%20x%3D%2730%27%20y%3D%27322%27%20width%3D%2714%27%20height%3D%2714%27%20fill%3D%27%23d9a845%27/%3E%3Crect%20x%3D%27196%27%20y%3D%27322%27%20width%3D%2714%27%20height%3D%2714%27%20fill%3D%27%23d9a845%27/%3E%3Crect%20x%3D%2730%27%20y%3D%27352%27%20width%3D%2714%27%20height%3D%2714%27%20fill%3D%27%23d9a845%27/%3E%3Crect%20x%3D%27196%27%20y%3D%27352%27%20width%3D%2714%27%20height%3D%2714%27%20fill%3D%27%23d9a845%27/%3E%3Crect%20x%3D%2730%27%20y%3D%27382%27%20width%3D%2714%27%20height%3D%2714%27%20fill%3D%27%23d9a845%27/%3E%3Crect%20x%3D%27196%27%20y%3D%27382%27%20width%3D%2714%27%20height%3D%2714%27%20fill%3D%27%23d9a845%27/%3E%3Crect%20x%3D%2730%27%20y%3D%27412%27%20width%3D%2714%27%20height%3D%2714%27%20fill%3D%27%23d9a845%27/%3E%3Crect%20x%3D%27196%27%20y%3D%27412%27%20width%3D%2714%27%20height%3D%2714%27%20fill%3D%27%23d9a845%27/%3E%3Crect%20x%3D%2730%27%20y%3D%27442%27%20width%3D%2714%27%20height%3D%2714%27%20fill%3D%27%23d9a845%27/%3E%3Crect%20x%3D%27196%27%20y%3D%27442%27%20width%3D%2714%27%20height%3D%2714%27%20fill%3D%27%23d9a845%27/%3E%3Crect%20x%3D%2730%27%20y%3D%27472%27%20width%3D%2714%27%20height%3D%2714%27%20fill%3D%27%23d9a845%27/%3E%3Crect%20x%3D%27196%27%20y%3D%27472%27%20width%3D%2714%27%20height%3D%2714%27%20fill%3D%27%23d9a845%27/%3E%3Crect%20x%3D%2730%27%20y%3D%27502%27%20width%3D%2714%27%20height%3D%2714%27%20fill%3D%27%23d9a845%27/%3E%3Crect%20x%3D%27196%27%20y%3D%27502%27%20width%3D%2714%27%20height%3D%2714%27%20fill%3D%27%23d9a845%27/%3E%3Crect%20x%3D%2758%27%20y%3D%2740%27%20width%3D%27124%27%20height%3D%27170%27%20rx%3D%274%27%20fill%3D%27%23c9cdd2%27%20stroke%3D%27%238a8f95%27%20stroke-width%3D%272%27/%3E%3Ctext%20x%3D%27120%27%20y%3D%27120%27%20font-size%3D%2717%27%20fill%3D%27%234a4f55%27%20text-anchor%3D%27middle%27%20font-weight%3D%27700%27%20%3EESP32-C5%3C/text%3E%3Crect%20x%3D%2758%27%20y%3D%2740%27%20width%3D%27124%27%20height%3D%2726%27%20fill%3D%27%231a1a1a%27/%3E%3Crect%20x%3D%2782%27%20y%3D%27250%27%20width%3D%2776%27%20height%3D%2716%27%20fill%3D%27%236d5a2a%27/%3E%3Crect%20x%3D%2746%27%20y%3D%27470%27%20width%3D%2776%27%20height%3D%2746%27%20rx%3D%273%27%20fill%3D%27%23efe7d4%27%20stroke%3D%27%23c9bea3%27%20stroke-width%3D%272%27/%3E%3Crect%20x%3D%2752%27%20y%3D%27476%27%20width%3D%2764%27%20height%3D%2726%27%20rx%3D%272%27%20fill%3D%27%23fbf7ec%27%20stroke%3D%27%23c9bea3%27/%3E%3Crect%20x%3D%2766.0%27%20y%3D%27482%27%20width%3D%276%27%20height%3D%2714%27%20fill%3D%27%23c9c9c9%27/%3E%3Crect%20x%3D%2796.0%27%20y%3D%27482%27%20width%3D%276%27%20height%3D%2714%27%20fill%3D%27%23c9c9c9%27/%3E%3Crect%20x%3D%2772.0%27%20y%3D%27510%27%20width%3D%2724%27%20height%3D%276%27%20fill%3D%27%23c9bea3%27/%3E%3Crect%20x%3D%2792%27%20y%3D%27586%27%20width%3D%2756%27%20height%3D%2730%27%20rx%3D%278%27%20fill%3D%27%23a9adb2%27%20stroke%3D%27%236d7176%27%20stroke-width%3D%272%27/%3E%3Crect%20x%3D%27104%27%20y%3D%27596%27%20width%3D%2732%27%20height%3D%2710%27%20rx%3D%274%27%20fill%3D%27%23333%27/%3E%3Crect%20x%3D%2740%27%20y%3D%27552%27%20width%3D%2722%27%20height%3D%2722%27%20rx%3D%273%27%20fill%3D%27%23ddd%27/%3E%3Ccircle%20cx%3D%2751%27%20cy%3D%27563%27%20r%3D%276%27%20fill%3D%27%23888%27/%3E%3Ctext%20x%3D%2766%27%20y%3D%27570%27%20font-size%3D%2712%27%20fill%3D%27%23f4f4f1%27%20text-anchor%3D%27start%27%20font-weight%3D%27700%27%20%3E28/BOOT%3C/text%3E%3Crect%20x%3D%27176%27%20y%3D%27540%27%20width%3D%2722%27%20height%3D%2722%27%20rx%3D%273%27%20fill%3D%27%23ddd%27/%3E%3Ccircle%20cx%3D%27187%27%20cy%3D%27551%27%20r%3D%276%27%20fill%3D%27%23888%27/%3E%3Ctext%20x%3D%27170%27%20y%3D%27556%27%20font-size%3D%2712%27%20fill%3D%27%23f4f4f1%27%20text-anchor%3D%27end%27%20font-weight%3D%27700%27%20%3ERST%3C/text%3E%3Crect%20x%3D%27158%27%20y%3D%27592%27%20width%3D%279%27%20height%3D%2716%27%20rx%3D%272%27%20fill%3D%27%23f6e7b0%27%20stroke%3D%27%23c9a94a%27/%3E%3Ctext%20x%3D%27172%27%20y%3D%27606%27%20font-size%3D%2712%27%20fill%3D%27%23f4f4f1%27%20text-anchor%3D%27start%27%20font-weight%3D%27700%27%20%3E15/D13%3C/text%3E%3Crect%20x%3D%2772%27%20y%3D%27592%27%20width%3D%279%27%20height%3D%2716%27%20rx%3D%272%27%20fill%3D%27%23f6e7b0%27%20stroke%3D%27%23c9a94a%27/%3E%3Ctext%20x%3D%27128%27%20y%3D%27486%27%20font-size%3D%2716%27%20fill%3D%27%23f4f4f1%27%20text-anchor%3D%27start%27%20font-weight%3D%27700%27%20%3E%2B%3C/text%3E%3Ctext%20x%3D%27300%27%20y%3D%2744%27%20font-size%3D%2715%27%20fill%3D%27%23f4f4f1%27%20text-anchor%3D%27middle%27%20font-weight%3D%27700%27%20%3EIO%3C/text%3E%3Ctext%20x%3D%27334%27%20y%3D%2744%27%20font-size%3D%2715%27%20fill%3D%27%23f4f4f1%27%20text-anchor%3D%27middle%27%20font-weight%3D%27700%27%20%3E3V3%3C/text%3E%3Ctext%20x%3D%27368%27%20y%3D%2744%27%20font-size%3D%2715%27%20fill%3D%27%23f4f4f1%27%20text-anchor%3D%27middle%27%20font-weight%3D%27700%27%20%3EGND%3C/text%3E%3Ctext%20x%3D%27278%27%20y%3D%2775%27%20font-size%3D%2716%27%20fill%3D%27%23f4f4f1%27%20text-anchor%3D%27end%27%20font-weight%3D%27700%27%20%3E2%3C/text%3E%3Crect%20x%3D%27288%27%20y%3D%2756%27%20width%3D%2724%27%20height%3D%2724%27%20rx%3D%273%27%20fill%3D%27%236fae3e%27%20stroke%3D%27%23555%27/%3E%3Crect%20x%3D%27296%27%20y%3D%2764%27%20width%3D%278%27%20height%3D%278%27%20fill%3D%27%23d8b25a%27/%3E%3Crect%20x%3D%27322%27%20y%3D%2756%27%20width%3D%2724%27%20height%3D%2724%27%20rx%3D%273%27%20fill%3D%27%23d64541%27%20stroke%3D%27%23555%27/%3E%3Crect%20x%3D%27330%27%20y%3D%2764%27%20width%3D%278%27%20height%3D%278%27%20fill%3D%27%23d8b25a%27/%3E%3Crect%20x%3D%27356%27%20y%3D%2756%27%20width%3D%2724%27%20height%3D%2724%27%20rx%3D%273%27%20fill%3D%27%232a2a2a%27%20stroke%3D%27%23555%27/%3E%3Crect%20x%3D%27364%27%20y%3D%2764%27%20width%3D%278%27%20height%3D%278%27%20fill%3D%27%23d8b25a%27/%3E%3Ctext%20x%3D%27278%27%20y%3D%27105%27%20font-size%3D%2716%27%20fill%3D%27%23f4f4f1%27%20text-anchor%3D%27end%27%20font-weight%3D%27700%27%20%3E3%3C/text%3E%3Crect%20x%3D%27288%27%20y%3D%2786%27%20width%3D%2724%27%20height%3D%2724%27%20rx%3D%273%27%20fill%3D%27%236fae3e%27%20stroke%3D%27%23555%27/%3E%3Crect%20x%3D%27296%27%20y%3D%2794%27%20width%3D%278%27%20height%3D%278%27%20fill%3D%27%23d8b25a%27/%3E%3Crect%20x%3D%27322%27%20y%3D%2786%27%20width%3D%2724%27%20height%3D%2724%27%20rx%3D%273%27%20fill%3D%27%23d64541%27%20stroke%3D%27%23555%27/%3E%3Crect%20x%3D%27330%27%20y%3D%2794%27%20width%3D%278%27%20height%3D%278%27%20fill%3D%27%23d8b25a%27/%3E%3Crect%20x%3D%27356%27%20y%3D%2786%27%20width%3D%2724%27%20height%3D%2724%27%20rx%3D%273%27%20fill%3D%27%232a2a2a%27%20stroke%3D%27%23555%27/%3E%3Crect%20x%3D%27364%27%20y%3D%2794%27%20width%3D%278%27%20height%3D%278%27%20fill%3D%27%23d8b25a%27/%3E%3Ctext%20x%3D%27278%27%20y%3D%27135%27%20font-size%3D%2716%27%20fill%3D%27%23f4f4f1%27%20text-anchor%3D%27end%27%20font-weight%3D%27700%27%20%3E4%3C/text%3E%3Crect%20x%3D%27288%27%20y%3D%27116%27%20width%3D%2724%27%20height%3D%2724%27%20rx%3D%273%27%20fill%3D%27%236fae3e%27%20stroke%3D%27%23555%27/%3E%3Crect%20x%3D%27296%27%20y%3D%27124%27%20width%3D%278%27%20height%3D%278%27%20fill%3D%27%23d8b25a%27/%3E%3Crect%20x%3D%27322%27%20y%3D%27116%27%20width%3D%2724%27%20height%3D%2724%27%20rx%3D%273%27%20fill%3D%27%23d64541%27%20stroke%3D%27%23555%27/%3E%3Crect%20x%3D%27330%27%20y%3D%27124%27%20width%3D%278%27%20height%3D%278%27%20fill%3D%27%23d8b25a%27/%3E%3Crect%20x%3D%27356%27%20y%3D%27116%27%20width%3D%2724%27%20height%3D%2724%27%20rx%3D%273%27%20fill%3D%27%232a2a2a%27%20stroke%3D%27%23555%27/%3E%3Crect%20x%3D%27364%27%20y%3D%27124%27%20width%3D%278%27%20height%3D%278%27%20fill%3D%27%23d8b25a%27/%3E%3Ctext%20x%3D%27278%27%20y%3D%27165%27%20font-size%3D%2716%27%20fill%3D%27%23f4f4f1%27%20text-anchor%3D%27end%27%20font-weight%3D%27700%27%20%3E5%3C/text%3E%3Crect%20x%3D%27288%27%20y%3D%27146%27%20width%3D%2724%27%20height%3D%2724%27%20rx%3D%273%27%20fill%3D%27%236fae3e%27%20stroke%3D%27%23555%27/%3E%3Crect%20x%3D%27296%27%20y%3D%27154%27%20width%3D%278%27%20height%3D%278%27%20fill%3D%27%23d8b25a%27/%3E%3Crect%20x%3D%27322%27%20y%3D%27146%27%20width%3D%2724%27%20height%3D%2724%27%20rx%3D%273%27%20fill%3D%27%23d64541%27%20stroke%3D%27%23555%27/%3E%3Crect%20x%3D%27330%27%20y%3D%27154%27%20width%3D%278%27%20height%3D%278%27%20fill%3D%27%23d8b25a%27/%3E%3Crect%20x%3D%27356%27%20y%3D%27146%27%20width%3D%2724%27%20height%3D%2724%27%20rx%3D%273%27%20fill%3D%27%232a2a2a%27%20stroke%3D%27%23555%27/%3E%3Crect%20x%3D%27364%27%20y%3D%27154%27%20width%3D%278%27%20height%3D%278%27%20fill%3D%27%23d8b25a%27/%3E%3Ctext%20x%3D%27278%27%20y%3D%27195%27%20font-size%3D%2716%27%20fill%3D%27%23f4f4f1%27%20text-anchor%3D%27end%27%20font-weight%3D%27700%27%20%3E6%3C/text%3E%3Crect%20x%3D%27288%27%20y%3D%27176%27%20width%3D%2724%27%20height%3D%2724%27%20rx%3D%273%27%20fill%3D%27%236fae3e%27%20stroke%3D%27%23555%27/%3E%3Crect%20x%3D%27296%27%20y%3D%27184%27%20width%3D%278%27%20height%3D%278%27%20fill%3D%27%23d8b25a%27/%3E%3Crect%20x%3D%27322%27%20y%3D%27176%27%20width%3D%2724%27%20height%3D%2724%27%20rx%3D%273%27%20fill%3D%27%23d64541%27%20stroke%3D%27%23555%27/%3E%3Crect%20x%3D%27330%27%20y%3D%27184%27%20width%3D%278%27%20height%3D%278%27%20fill%3D%27%23d8b25a%27/%3E%3Crect%20x%3D%27356%27%20y%3D%27176%27%20width%3D%2724%27%20height%3D%2724%27%20rx%3D%273%27%20fill%3D%27%232a2a2a%27%20stroke%3D%27%23555%27/%3E%3Crect%20x%3D%27364%27%20y%3D%27184%27%20width%3D%278%27%20height%3D%278%27%20fill%3D%27%23d8b25a%27/%3E%3Ctext%20x%3D%27278%27%20y%3D%27225%27%20font-size%3D%2716%27%20fill%3D%27%23f4f4f1%27%20text-anchor%3D%27end%27%20font-weight%3D%27700%27%20%3E7%3C/text%3E%3Crect%20x%3D%27288%27%20y%3D%27206%27%20width%3D%2724%27%20height%3D%2724%27%20rx%3D%273%27%20fill%3D%27%236fae3e%27%20stroke%3D%27%23555%27/%3E%3Crect%20x%3D%27296%27%20y%3D%27214%27%20width%3D%278%27%20height%3D%278%27%20fill%3D%27%23d8b25a%27/%3E%3Crect%20x%3D%27322%27%20y%3D%27206%27%20width%3D%2724%27%20height%3D%2724%27%20rx%3D%273%27%20fill%3D%27%23d64541%27%20stroke%3D%27%23555%27/%3E%3Crect%20x%3D%27330%27%20y%3D%27214%27%20width%3D%278%27%20height%3D%278%27%20fill%3D%27%23d8b25a%27/%3E%3Crect%20x%3D%27356%27%20y%3D%27206%27%20width%3D%2724%27%20height%3D%2724%27%20rx%3D%273%27%20fill%3D%27%232a2a2a%27%20stroke%3D%27%23555%27/%3E%3Crect%20x%3D%27364%27%20y%3D%27214%27%20width%3D%278%27%20height%3D%278%27%20fill%3D%27%23d8b25a%27/%3E%3Ctext%20x%3D%27278%27%20y%3D%27255%27%20font-size%3D%2716%27%20fill%3D%27%23f4f4f1%27%20text-anchor%3D%27end%27%20font-weight%3D%27700%27%20%3E8%3C/text%3E%3Crect%20x%3D%27288%27%20y%3D%27236%27%20width%3D%2724%27%20height%3D%2724%27%20rx%3D%273%27%20fill%3D%27%236fae3e%27%20stroke%3D%27%23555%27/%3E%3Crect%20x%3D%27296%27%20y%3D%27244%27%20width%3D%278%27%20height%3D%278%27%20fill%3D%27%23d8b25a%27/%3E%3Crect%20x%3D%27322%27%20y%3D%27236%27%20width%3D%2724%27%20height%3D%2724%27%20rx%3D%273%27%20fill%3D%27%23d64541%27%20stroke%3D%27%23555%27/%3E%3Crect%20x%3D%27330%27%20y%3D%27244%27%20width%3D%278%27%20height%3D%278%27%20fill%3D%27%23d8b25a%27/%3E%3Crect%20x%3D%27356%27%20y%3D%27236%27%20width%3D%2724%27%20height%3D%2724%27%20rx%3D%273%27%20fill%3D%27%232a2a2a%27%20stroke%3D%27%23555%27/%3E%3Crect%20x%3D%27364%27%20y%3D%27244%27%20width%3D%278%27%20height%3D%278%27%20fill%3D%27%23d8b25a%27/%3E%3Ctext%20x%3D%27278%27%20y%3D%27285%27%20font-size%3D%2716%27%20fill%3D%27%23f4f4f1%27%20text-anchor%3D%27end%27%20font-weight%3D%27700%27%20%3E15%3C/text%3E%3Crect%20x%3D%27288%27%20y%3D%27266%27%20width%3D%2724%27%20height%3D%2724%27%20rx%3D%273%27%20fill%3D%27%236fae3e%27%20stroke%3D%27%23555%27/%3E%3Crect%20x%3D%27296%27%20y%3D%27274%27%20width%3D%278%27%20height%3D%278%27%20fill%3D%27%23d8b25a%27/%3E%3Crect%20x%3D%27322%27%20y%3D%27266%27%20width%3D%2724%27%20height%3D%2724%27%20rx%3D%273%27%20fill%3D%27%23d64541%27%20stroke%3D%27%23555%27/%3E%3Crect%20x%3D%27330%27%20y%3D%27274%27%20width%3D%278%27%20height%3D%278%27%20fill%3D%27%23d8b25a%27/%3E%3Crect%20x%3D%27356%27%20y%3D%27266%27%20width%3D%2724%27%20height%3D%2724%27%20rx%3D%273%27%20fill%3D%27%232a2a2a%27%20stroke%3D%27%23555%27/%3E%3Crect%20x%3D%27364%27%20y%3D%27274%27%20width%3D%278%27%20height%3D%278%27%20fill%3D%27%23d8b25a%27/%3E%3Ctext%20x%3D%27278%27%20y%3D%27315%27%20font-size%3D%2716%27%20fill%3D%27%23f4f4f1%27%20text-anchor%3D%27end%27%20font-weight%3D%27700%27%20%3E26%3C/text%3E%3Crect%20x%3D%27288%27%20y%3D%27296%27%20width%3D%2724%27%20height%3D%2724%27%20rx%3D%273%27%20fill%3D%27%236fae3e%27%20stroke%3D%27%23555%27/%3E%3Crect%20x%3D%27296%27%20y%3D%27304%27%20width%3D%278%27%20height%3D%278%27%20fill%3D%27%23d8b25a%27/%3E%3Crect%20x%3D%27322%27%20y%3D%27296%27%20width%3D%2724%27%20height%3D%2724%27%20rx%3D%273%27%20fill%3D%27%23d64541%27%20stroke%3D%27%23555%27/%3E%3Crect%20x%3D%27330%27%20y%3D%27304%27%20width%3D%278%27%20height%3D%278%27%20fill%3D%27%23d8b25a%27/%3E%3Crect%20x%3D%27356%27%20y%3D%27296%27%20width%3D%2724%27%20height%3D%2724%27%20rx%3D%273%27%20fill%3D%27%232a2a2a%27%20stroke%3D%27%23555%27/%3E%3Crect%20x%3D%27364%27%20y%3D%27304%27%20width%3D%278%27%20height%3D%278%27%20fill%3D%27%23d8b25a%27/%3E%3Ctext%20x%3D%27278%27%20y%3D%27345%27%20font-size%3D%2716%27%20fill%3D%27%23f4f4f1%27%20text-anchor%3D%27end%27%20font-weight%3D%27700%27%20%3E27%3C/text%3E%3Crect%20x%3D%27288%27%20y%3D%27326%27%20width%3D%2724%27%20height%3D%2724%27%20rx%3D%273%27%20fill%3D%27%236fae3e%27%20stroke%3D%27%23555%27/%3E%3Crect%20x%3D%27296%27%20y%3D%27334%27%20width%3D%278%27%20height%3D%278%27%20fill%3D%27%23d8b25a%27/%3E%3Crect%20x%3D%27322%27%20y%3D%27326%27%20width%3D%2724%27%20height%3D%2724%27%20rx%3D%273%27%20fill%3D%27%23d64541%27%20stroke%3D%27%23555%27/%3E%3Crect%20x%3D%27330%27%20y%3D%27334%27%20width%3D%278%27%20height%3D%278%27%20fill%3D%27%23d8b25a%27/%3E%3Crect%20x%3D%27356%27%20y%3D%27326%27%20width%3D%2724%27%20height%3D%2724%27%20rx%3D%273%27%20fill%3D%27%232a2a2a%27%20stroke%3D%27%23555%27/%3E%3Crect%20x%3D%27364%27%20y%3D%27334%27%20width%3D%278%27%20height%3D%278%27%20fill%3D%27%23d8b25a%27/%3E%3Ctext%20x%3D%27278%27%20y%3D%27375%27%20font-size%3D%2716%27%20fill%3D%27%23f4f4f1%27%20text-anchor%3D%27end%27%20font-weight%3D%27700%27%20%3E28%3C/text%3E%3Crect%20x%3D%27288%27%20y%3D%27356%27%20width%3D%2724%27%20height%3D%2724%27%20rx%3D%273%27%20fill%3D%27%236fae3e%27%20stroke%3D%27%23555%27/%3E%3Crect%20x%3D%27296%27%20y%3D%27364%27%20width%3D%278%27%20height%3D%278%27%20fill%3D%27%23d8b25a%27/%3E%3Crect%20x%3D%27322%27%20y%3D%27356%27%20width%3D%2724%27%20height%3D%2724%27%20rx%3D%273%27%20fill%3D%27%23d64541%27%20stroke%3D%27%23555%27/%3E%3Crect%20x%3D%27330%27%20y%3D%27364%27%20width%3D%278%27%20height%3D%278%27%20fill%3D%27%23d8b25a%27/%3E%3Crect%20x%3D%27356%27%20y%3D%27356%27%20width%3D%2724%27%20height%3D%2724%27%20rx%3D%273%27%20fill%3D%27%232a2a2a%27%20stroke%3D%27%23555%27/%3E%3Crect%20x%3D%27364%27%20y%3D%27364%27%20width%3D%278%27%20height%3D%278%27%20fill%3D%27%23d8b25a%27/%3E%3Crect%20x%3D%27412%27%20y%3D%2766%27%20width%3D%27130%27%20height%3D%27156%27%20rx%3D%274%27%20fill%3D%27none%27%20stroke%3D%27%235a5f66%27%20stroke-dasharray%3D%274%203%27/%3E%3Ctext%20x%3D%27532%27%20y%3D%2782%27%20font-size%3D%2711%27%20fill%3D%27%23c7ccd2%27%20text-anchor%3D%27end%27%20font-weight%3D%27600%27%20%3ESPI%3C/text%3E%3Crect%20x%3D%27420%27%20y%3D%2790%27%20width%3D%2718%27%20height%3D%2718%27%20rx%3D%272%27%20fill%3D%27%232a2a2a%27%20stroke%3D%27%23666%27/%3E%3Crect%20x%3D%27426%27%20y%3D%2796%27%20width%3D%276%27%20height%3D%276%27%20fill%3D%27%23d8b25a%27/%3E%3Ctext%20x%3D%27446%27%20y%3D%27105%27%20font-size%3D%2713%27%20fill%3D%27%23f4f4f1%27%20text-anchor%3D%27start%27%20font-weight%3D%27700%27%20%3E25/MI%3C/text%3E%3Crect%20x%3D%27420%27%20y%3D%27116%27%20width%3D%2718%27%20height%3D%2718%27%20rx%3D%272%27%20fill%3D%27%232a2a2a%27%20stroke%3D%27%23666%27/%3E%3Crect%20x%3D%27426%27%20y%3D%27122%27%20width%3D%276%27%20height%3D%276%27%20fill%3D%27%23d8b25a%27/%3E%3Ctext%20x%3D%27446%27%20y%3D%27131%27%20font-size%3D%2713%27%20fill%3D%27%23f4f4f1%27%20text-anchor%3D%27start%27%20font-weight%3D%27700%27%20%3E24/MO%3C/text%3E%3Crect%20x%3D%27420%27%20y%3D%27142%27%20width%3D%2718%27%20height%3D%2718%27%20rx%3D%272%27%20fill%3D%27%232a2a2a%27%20stroke%3D%27%23666%27/%3E%3Crect%20x%3D%27426%27%20y%3D%27148%27%20width%3D%276%27%20height%3D%276%27%20fill%3D%27%23d8b25a%27/%3E%3Ctext%20x%3D%27446%27%20y%3D%27157%27%20font-size%3D%2713%27%20fill%3D%27%23f4f4f1%27%20text-anchor%3D%27start%27%20font-weight%3D%27700%27%20%3E23/SCK%3C/text%3E%3Crect%20x%3D%27420%27%20y%3D%27168%27%20width%3D%2718%27%20height%3D%2718%27%20rx%3D%272%27%20fill%3D%27%232a2a2a%27%20stroke%3D%27%23666%27/%3E%3Crect%20x%3D%27426%27%20y%3D%27174%27%20width%3D%276%27%20height%3D%276%27%20fill%3D%27%23d8b25a%27/%3E%3Ctext%20x%3D%27446%27%20y%3D%27183%27%20font-size%3D%2713%27%20fill%3D%27%23f4f4f1%27%20text-anchor%3D%27start%27%20font-weight%3D%27700%27%20%3EGND%3C/text%3E%3Crect%20x%3D%27420%27%20y%3D%27194%27%20width%3D%2718%27%20height%3D%2718%27%20rx%3D%272%27%20fill%3D%27%232a2a2a%27%20stroke%3D%27%23666%27/%3E%3Crect%20x%3D%27426%27%20y%3D%27200%27%20width%3D%276%27%20height%3D%276%27%20fill%3D%27%23d8b25a%27/%3E%3Ctext%20x%3D%27446%27%20y%3D%27209%27%20font-size%3D%2713%27%20fill%3D%27%23f4f4f1%27%20text-anchor%3D%27start%27%20font-weight%3D%27700%27%20%3E3V3%3C/text%3E%3Crect%20x%3D%27412%27%20y%3D%27248%27%20width%3D%27130%27%20height%3D%27130%27%20rx%3D%274%27%20fill%3D%27none%27%20stroke%3D%27%235a5f66%27%20stroke-dasharray%3D%274%203%27/%3E%3Ctext%20x%3D%27532%27%20y%3D%27264%27%20font-size%3D%2711%27%20fill%3D%27%23c7ccd2%27%20text-anchor%3D%27end%27%20font-weight%3D%27600%27%20%3EUART%3C/text%3E%3Crect%20x%3D%27420%27%20y%3D%27272%27%20width%3D%2718%27%20height%3D%2718%27%20rx%3D%272%27%20fill%3D%27%232a2a2a%27%20stroke%3D%27%23666%27/%3E%3Crect%20x%3D%27426%27%20y%3D%27278%27%20width%3D%276%27%20height%3D%276%27%20fill%3D%27%23d8b25a%27/%3E%3Ctext%20x%3D%27446%27%20y%3D%27287%27%20font-size%3D%2713%27%20fill%3D%27%23f4f4f1%27%20text-anchor%3D%27start%27%20font-weight%3D%27700%27%20%3E11/T%3C/text%3E%3Crect%20x%3D%27420%27%20y%3D%27298%27%20width%3D%2718%27%20height%3D%2718%27%20rx%3D%272%27%20fill%3D%27%232a2a2a%27%20stroke%3D%27%23666%27/%3E%3Crect%20x%3D%27426%27%20y%3D%27304%27%20width%3D%276%27%20height%3D%276%27%20fill%3D%27%23d8b25a%27/%3E%3Ctext%20x%3D%27446%27%20y%3D%27313%27%20font-size%3D%2713%27%20fill%3D%27%23f4f4f1%27%20text-anchor%3D%27start%27%20font-weight%3D%27700%27%20%3E12/R%3C/text%3E%3Crect%20x%3D%27420%27%20y%3D%27324%27%20width%3D%2718%27%20height%3D%2718%27%20rx%3D%272%27%20fill%3D%27%232a2a2a%27%20stroke%3D%27%23666%27/%3E%3Crect%20x%3D%27426%27%20y%3D%27330%27%20width%3D%276%27%20height%3D%276%27%20fill%3D%27%23d8b25a%27/%3E%3Ctext%20x%3D%27446%27%20y%3D%27339%27%20font-size%3D%2713%27%20fill%3D%27%23f4f4f1%27%20text-anchor%3D%27start%27%20font-weight%3D%27700%27%20%3EGND%3C/text%3E%3Crect%20x%3D%27420%27%20y%3D%27350%27%20width%3D%2718%27%20height%3D%2718%27%20rx%3D%272%27%20fill%3D%27%232a2a2a%27%20stroke%3D%27%23666%27/%3E%3Crect%20x%3D%27426%27%20y%3D%27356%27%20width%3D%276%27%20height%3D%276%27%20fill%3D%27%23d8b25a%27/%3E%3Ctext%20x%3D%27446%27%20y%3D%27365%27%20font-size%3D%2713%27%20fill%3D%27%23f4f4f1%27%20text-anchor%3D%27start%27%20font-weight%3D%27700%27%20%3E3V3%3C/text%3E%3Ctext%20x%3D%27258%27%20y%3D%27436%27%20font-size%3D%2713%27%20fill%3D%27%23f4f4f1%27%20text-anchor%3D%27end%27%20font-weight%3D%27700%27%20%3EGND%3C/text%3E%3Crect%20x%3D%27266%27%20y%3D%27420%27%20width%3D%2720%27%20height%3D%2720%27%20rx%3D%272%27%20fill%3D%27%232a2a2a%27%20stroke%3D%27%23666%27/%3E%3Crect%20x%3D%27292%27%20y%3D%27420%27%20width%3D%2720%27%20height%3D%2720%27%20rx%3D%272%27%20fill%3D%27%232a2a2a%27%20stroke%3D%27%23666%27/%3E%3Ctext%20x%3D%27320%27%20y%3D%27436%27%20font-size%3D%2713%27%20fill%3D%27%23f4f4f1%27%20text-anchor%3D%27start%27%20font-weight%3D%27700%27%20%3ERST%3C/text%3E%3Ctext%20x%3D%27258%27%20y%3D%27466%27%20font-size%3D%2713%27%20fill%3D%27%23f4f4f1%27%20text-anchor%3D%27end%27%20font-weight%3D%27700%27%20%3EGND%3C/text%3E%3Crect%20x%3D%27266%27%20y%3D%27450%27%20width%3D%2720%27%20height%3D%2720%27%20rx%3D%272%27%20fill%3D%27%232a2a2a%27%20stroke%3D%27%23666%27/%3E%3Crect%20x%3D%27292%27%20y%3D%27450%27%20width%3D%2720%27%20height%3D%2720%27%20rx%3D%272%27%20fill%3D%27%232a2a2a%27%20stroke%3D%27%23666%27/%3E%3Ctext%20x%3D%27320%27%20y%3D%27466%27%20font-size%3D%2713%27%20fill%3D%27%23f4f4f1%27%20text-anchor%3D%27start%27%20font-weight%3D%27700%27%20%3EVIN%3A5V%3C/text%3E%3Ctext%20x%3D%27258%27%20y%3D%27496%27%20font-size%3D%2713%27%20fill%3D%27%23f4f4f1%27%20text-anchor%3D%27end%27%20font-weight%3D%27700%27%20%3EGND%3C/text%3E%3Crect%20x%3D%27266%27%20y%3D%27480%27%20width%3D%2720%27%20height%3D%2720%27%20rx%3D%272%27%20fill%3D%27%232a2a2a%27%20stroke%3D%27%23666%27/%3E%3Crect%20x%3D%27292%27%20y%3D%27480%27%20width%3D%2720%27%20height%3D%2720%27%20rx%3D%272%27%20fill%3D%27%232a2a2a%27%20stroke%3D%27%23666%27/%3E%3Ctext%20x%3D%27320%27%20y%3D%27496%27%20font-size%3D%2713%27%20fill%3D%27%23f4f4f1%27%20text-anchor%3D%27start%27%20font-weight%3D%27700%27%20%3EVOUT%3A3V3_C%3C/text%3E%3Ctext%20x%3D%27258%27%20y%3D%27545%27%20font-size%3D%2713%27%20fill%3D%27%23f4f4f1%27%20text-anchor%3D%27end%27%20font-weight%3D%27700%27%20%3E3V3%3C/text%3E%3Crect%20x%3D%27266%27%20y%3D%27530%27%20width%3D%2718%27%20height%3D%2718%27%20rx%3D%272%27%20fill%3D%27%23d64541%27%20stroke%3D%27%23555%27/%3E%3Crect%20x%3D%27290%27%20y%3D%27530%27%20width%3D%2718%27%20height%3D%2718%27%20rx%3D%272%27%20fill%3D%27%23d64541%27%20stroke%3D%27%23555%27/%3E%3Crect%20x%3D%27314%27%20y%3D%27530%27%20width%3D%2718%27%20height%3D%2718%27%20rx%3D%272%27%20fill%3D%27%23d64541%27%20stroke%3D%27%23555%27/%3E%3Ctext%20x%3D%27258%27%20y%3D%27567%27%20font-size%3D%2713%27%20fill%3D%27%23f4f4f1%27%20text-anchor%3D%27end%27%20font-weight%3D%27700%27%20%3EGND%3C/text%3E%3Crect%20x%3D%27266%27%20y%3D%27552%27%20width%3D%2718%27%20height%3D%2718%27%20rx%3D%272%27%20fill%3D%27%232a2a2a%27%20stroke%3D%27%23555%27/%3E%3Crect%20x%3D%27290%27%20y%3D%27552%27%20width%3D%2718%27%20height%3D%2718%27%20rx%3D%272%27%20fill%3D%27%232a2a2a%27%20stroke%3D%27%23555%27/%3E%3Crect%20x%3D%27314%27%20y%3D%27552%27%20width%3D%2718%27%20height%3D%2718%27%20rx%3D%272%27%20fill%3D%27%232a2a2a%27%20stroke%3D%27%23555%27/%3E%3Ctext%20x%3D%27258%27%20y%3D%27589%27%20font-size%3D%2713%27%20fill%3D%27%23f4f4f1%27%20text-anchor%3D%27end%27%20font-weight%3D%27700%27%20%3E10/C%3C/text%3E%3Crect%20x%3D%27266%27%20y%3D%27574%27%20width%3D%2718%27%20height%3D%2718%27%20rx%3D%272%27%20fill%3D%27%232f6fd6%27%20stroke%3D%27%23555%27/%3E%3Crect%20x%3D%27290%27%20y%3D%27574%27%20width%3D%2718%27%20height%3D%2718%27%20rx%3D%272%27%20fill%3D%27%232f6fd6%27%20stroke%3D%27%23555%27/%3E%3Crect%20x%3D%27314%27%20y%3D%27574%27%20width%3D%2718%27%20height%3D%2718%27%20rx%3D%272%27%20fill%3D%27%232f6fd6%27%20stroke%3D%27%23555%27/%3E%3Ctext%20x%3D%27258%27%20y%3D%27611%27%20font-size%3D%2713%27%20fill%3D%27%23f4f4f1%27%20text-anchor%3D%27end%27%20font-weight%3D%27700%27%20%3E9/D%3C/text%3E%3Crect%20x%3D%27266%27%20y%3D%27596%27%20width%3D%2718%27%20height%3D%2718%27%20rx%3D%272%27%20fill%3D%27%236fae3e%27%20stroke%3D%27%23555%27/%3E%3Crect%20x%3D%27290%27%20y%3D%27596%27%20width%3D%2718%27%20height%3D%2718%27%20rx%3D%272%27%20fill%3D%27%236fae3e%27%20stroke%3D%27%23555%27/%3E%3Crect%20x%3D%27314%27%20y%3D%27596%27%20width%3D%2718%27%20height%3D%2718%27%20rx%3D%272%27%20fill%3D%27%236fae3e%27%20stroke%3D%27%23555%27/%3E%3Ctext%20x%3D%27352%27%20y%3D%27590%27%20font-size%3D%2711%27%20fill%3D%27%23c7ccd2%27%20text-anchor%3D%27start%27%20font-weight%3D%27600%27%20%3EI2C%3C/text%3E%3C/svg%3E", "graustufen": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20520%20380%27%20font-family%3D%27Segoe%20UI%2C%20Arial%2C%20Helvetica%2C%20sans-serif%27%3E%3Ctitle%3EGraustufensensor%20V2%3C/title%3E%3Crect%20x%3D%2710%27%20y%3D%2710%27%20width%3D%27500%27%20height%3D%27360%27%20rx%3D%2722%27%20fill%3D%27%2317191c%27%20stroke%3D%27%2333373d%27%20stroke-width%3D%272%27/%3E%3Ccircle%20cx%3D%2762%27%20cy%3D%2762%27%20r%3D%2738%27%20fill%3D%27%23d9a845%27%20stroke%3D%27%23a87d26%27%20stroke-width%3D%272%27/%3E%3Ccircle%20cx%3D%2792.4%27%20cy%3D%2762.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2788.3%27%20cy%3D%2777.2%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2777.2%27%20cy%3D%2788.3%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2762.0%27%20cy%3D%2792.4%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2746.8%27%20cy%3D%2788.3%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2735.7%27%20cy%3D%2777.2%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2731.6%27%20cy%3D%2762.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2735.7%27%20cy%3D%2746.8%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2746.8%27%20cy%3D%2735.7%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2762.0%27%20cy%3D%2731.6%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2777.2%27%20cy%3D%2735.7%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2788.3%27%20cy%3D%2746.8%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2762%27%20cy%3D%2762%27%20r%3D%2720.9%27%20fill%3D%27%23fff%27%20stroke%3D%27%23a87d26%27%20stroke-width%3D%271.5%27/%3E%3Ccircle%20cx%3D%2762%27%20cy%3D%27318%27%20r%3D%2738%27%20fill%3D%27%23d9a845%27%20stroke%3D%27%23a87d26%27%20stroke-width%3D%272%27/%3E%3Ccircle%20cx%3D%2792.4%27%20cy%3D%27318.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2788.3%27%20cy%3D%27333.2%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2777.2%27%20cy%3D%27344.3%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2762.0%27%20cy%3D%27348.4%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2746.8%27%20cy%3D%27344.3%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2735.7%27%20cy%3D%27333.2%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2731.6%27%20cy%3D%27318.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2735.7%27%20cy%3D%27302.8%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2746.8%27%20cy%3D%27291.7%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2762.0%27%20cy%3D%27287.6%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2777.2%27%20cy%3D%27291.7%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2788.3%27%20cy%3D%27302.8%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2762%27%20cy%3D%27318%27%20r%3D%2720.9%27%20fill%3D%27%23fff%27%20stroke%3D%27%23a87d26%27%20stroke-width%3D%271.5%27/%3E%3Ccircle%20cx%3D%27225%27%20cy%3D%27108%27%20r%3D%2746%27%20fill%3D%27%23d9dde0%27%20stroke%3D%27%239aa1a6%27%20stroke-width%3D%273%27/%3E%3Ccircle%20cx%3D%27225%27%20cy%3D%27108%27%20r%3D%2732%27%20fill%3D%27%23eef1f2%27/%3E%3Ccircle%20cx%3D%27225%27%20cy%3D%27108%27%20r%3D%2711%27%20fill%3D%27%23ffffff%27%20stroke%3D%27%23bbb%27/%3E%3Ccircle%20cx%3D%27225%27%20cy%3D%27218%27%20r%3D%2740%27%20fill%3D%27%23c9ced2%27%20stroke%3D%27%238d949a%27%20stroke-width%3D%273%27/%3E%3Ccircle%20cx%3D%27225%27%20cy%3D%27218%27%20r%3D%2726%27%20fill%3D%27%23e3e6e8%27/%3E%3Crect%20x%3D%27213%27%20y%3D%27210%27%20width%3D%2724%27%20height%3D%2716%27%20rx%3D%272%27%20fill%3D%27%23222%27/%3E%3Crect%20x%3D%27219%27%20y%3D%27214%27%20width%3D%2712%27%20height%3D%278%27%20fill%3D%27%236a5acd%27%20opacity%3D%27.6%27/%3E%3Ccircle%20cx%3D%27262%27%20cy%3D%2742%27%20r%3D%277%27%20fill%3D%27%23c9b26a%27/%3E%3Cg%20transform%3D%27rotate%2890%20298.0%20121.5%29%27%3E%3Crect%20x%3D%27285%27%20y%3D%27115%27%20width%3D%2726%27%20height%3D%2713%27%20fill%3D%27%233b3b3b%27/%3E%3Crect%20x%3D%27285%27%20y%3D%27115%27%20width%3D%275%27%20height%3D%2713%27%20fill%3D%27%23cfcfcf%27/%3E%3Crect%20x%3D%27306%27%20y%3D%27115%27%20width%3D%275%27%20height%3D%2713%27%20fill%3D%27%23cfcfcf%27/%3E%3C/g%3E%3Cg%20transform%3D%27rotate%2890%20298.0%20191.5%29%27%3E%3Crect%20x%3D%27285%27%20y%3D%27185%27%20width%3D%2726%27%20height%3D%2713%27%20fill%3D%27%233b3b3b%27/%3E%3Crect%20x%3D%27285%27%20y%3D%27185%27%20width%3D%275%27%20height%3D%2713%27%20fill%3D%27%23cfcfcf%27/%3E%3Crect%20x%3D%27306%27%20y%3D%27185%27%20width%3D%275%27%20height%3D%2713%27%20fill%3D%27%23cfcfcf%27/%3E%3C/g%3E%3Cg%20transform%3D%27rotate%2890%20298.0%20256.5%29%27%3E%3Crect%20x%3D%27285%27%20y%3D%27250%27%20width%3D%2726%27%20height%3D%2713%27%20fill%3D%27%233b3b3b%27/%3E%3Crect%20x%3D%27285%27%20y%3D%27250%27%20width%3D%275%27%20height%3D%2713%27%20fill%3D%27%23cfcfcf%27/%3E%3Crect%20x%3D%27306%27%20y%3D%27250%27%20width%3D%275%27%20height%3D%2713%27%20fill%3D%27%23cfcfcf%27/%3E%3C/g%3E%3Crect%20x%3D%27368%27%20y%3D%27110%27%20width%3D%27120%27%20height%3D%27160%27%20rx%3D%274%27%20fill%3D%27%23efe7d4%27%20stroke%3D%27%23c9bea3%27%20stroke-width%3D%272%27/%3E%3Crect%20x%3D%27388%27%20y%3D%27122%27%20width%3D%2792%27%20height%3D%27136%27%20rx%3D%273%27%20fill%3D%27%23fbf7ec%27%20stroke%3D%27%23c9bea3%27/%3E%3Crect%20x%3D%27340%27%20y%3D%27146%27%20width%3D%2770%27%20height%3D%278%27%20fill%3D%27%23c4c4c4%27/%3E%3Crect%20x%3D%27340%27%20y%3D%27186%27%20width%3D%2770%27%20height%3D%278%27%20fill%3D%27%23c4c4c4%27/%3E%3Crect%20x%3D%27340%27%20y%3D%27226%27%20width%3D%2770%27%20height%3D%278%27%20fill%3D%27%23c4c4c4%27/%3E%3Cg%20stroke%3D%27%23f4f4f1%27%20stroke-width%3D%273%27%20fill%3D%27none%27%3E%3Ccircle%20cx%3D%27450%27%20cy%3D%2758%27%20r%3D%2718%27/%3E%3Cline%20x1%3D%27450%27%20y1%3D%2730%27%20x2%3D%27450%27%20y2%3D%2786%27/%3E%3Cline%20x1%3D%27430%27%20y1%3D%2758%27%20x2%3D%27470%27%20y2%3D%2758%27/%3E%3C/g%3E%3Ctext%20x%3D%27160%27%20y%3D%27320%27%20font-size%3D%2730%27%20fill%3D%27%23f4f4f1%27%20text-anchor%3D%27start%27%20font-weight%3D%27700%27%20%3EAnalog%20Grayscale%3C/text%3E%3Ctext%20x%3D%27160%27%20y%3D%27356%27%20font-size%3D%2730%27%20fill%3D%27%23f4f4f1%27%20text-anchor%3D%27start%27%20font-weight%3D%27700%27%20%3ESensor%20V2%3C/text%3E%3Crect%20x%3D%27432%27%20y%3D%27300%27%20width%3D%2744%27%20height%3D%2744%27%20fill%3D%27%23f4f4f1%27/%3E%3Ctext%20x%3D%27454%27%20y%3D%27334%27%20font-size%3D%2730%27%20fill%3D%27%23111%27%20text-anchor%3D%27middle%27%20font-weight%3D%27700%27%20%3EA%3C/text%3E%3C/svg%3E", "motor": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20490%20240%27%20font-family%3D%27Segoe%20UI%2C%20Arial%2C%20Helvetica%2C%20sans-serif%27%3E%3Ctitle%3EGetriebemotor%20mit%20Stecker%3C/title%3E%3Crect%20x%3D%2716%27%20y%3D%27112%27%20width%3D%2796%27%20height%3D%2722%27%20rx%3D%274%27%20fill%3D%27%23c9ccd0%27%20stroke%3D%27%238a8f95%27%20stroke-width%3D%272%27/%3E%3Crect%20x%3D%2716%27%20y%3D%27112%27%20width%3D%2760%27%20height%3D%277%27%20fill%3D%27%23e6e8ea%27/%3E%3Crect%20x%3D%27108%27%20y%3D%2762%27%20width%3D%2718%27%20height%3D%27122%27%20rx%3D%272%27%20fill%3D%27%23d3a845%27%20stroke%3D%27%239c7a28%27%20stroke-width%3D%272%27/%3E%3Crect%20x%3D%27126%27%20y%3D%2774%27%20width%3D%2772%27%20height%3D%2798%27%20fill%3D%27%238d8f93%27/%3E%3Crect%20x%3D%27130%27%20y%3D%2774%27%20width%3D%273%27%20height%3D%2798%27%20fill%3D%27%236f7175%27/%3E%3Crect%20x%3D%27137%27%20y%3D%2774%27%20width%3D%273%27%20height%3D%2798%27%20fill%3D%27%236f7175%27/%3E%3Crect%20x%3D%27144%27%20y%3D%2774%27%20width%3D%273%27%20height%3D%2798%27%20fill%3D%27%236f7175%27/%3E%3Crect%20x%3D%27151%27%20y%3D%2774%27%20width%3D%273%27%20height%3D%2798%27%20fill%3D%27%236f7175%27/%3E%3Crect%20x%3D%27158%27%20y%3D%2774%27%20width%3D%273%27%20height%3D%2798%27%20fill%3D%27%236f7175%27/%3E%3Crect%20x%3D%27165%27%20y%3D%2774%27%20width%3D%273%27%20height%3D%2798%27%20fill%3D%27%236f7175%27/%3E%3Crect%20x%3D%27172%27%20y%3D%2774%27%20width%3D%273%27%20height%3D%2798%27%20fill%3D%27%236f7175%27/%3E%3Crect%20x%3D%27179%27%20y%3D%2774%27%20width%3D%273%27%20height%3D%2798%27%20fill%3D%27%236f7175%27/%3E%3Crect%20x%3D%27186%27%20y%3D%2774%27%20width%3D%273%27%20height%3D%2798%27%20fill%3D%27%236f7175%27/%3E%3Crect%20x%3D%27193%27%20y%3D%2774%27%20width%3D%273%27%20height%3D%2798%27%20fill%3D%27%236f7175%27/%3E%3Crect%20x%3D%27126%27%20y%3D%2774%27%20width%3D%2772%27%20height%3D%2710%27%20fill%3D%27%23b8b9bc%27/%3E%3Crect%20x%3D%27126%27%20y%3D%27162%27%20width%3D%2772%27%20height%3D%2710%27%20fill%3D%27%23b8b9bc%27/%3E%3Crect%20x%3D%27196%27%20y%3D%2768%27%20width%3D%2714%27%20height%3D%27110%27%20rx%3D%272%27%20fill%3D%27%23d3a845%27%20stroke%3D%27%239c7a28%27%20stroke-width%3D%272%27/%3E%3Crect%20x%3D%27210%27%20y%3D%2768%27%20width%3D%27180%27%20height%3D%27110%27%20rx%3D%2712%27%20fill%3D%27%23cfd2d6%27%20stroke%3D%27%238a8f95%27%20stroke-width%3D%272%27/%3E%3Crect%20x%3D%27210%27%20y%3D%2774%27%20width%3D%27180%27%20height%3D%2722%27%20fill%3D%27%23e9ebed%27%20opacity%3D%27.8%27/%3E%3Crect%20x%3D%27240%27%20y%3D%27118%27%20width%3D%2740%27%20height%3D%276%27%20rx%3D%273%27%20fill%3D%27%239ea3a8%27/%3E%3Crect%20x%3D%27300%27%20y%3D%27118%27%20width%3D%2740%27%20height%3D%276%27%20rx%3D%273%27%20fill%3D%27%239ea3a8%27/%3E%3Crect%20x%3D%27390%27%20y%3D%2750%27%20width%3D%2716%27%20height%3D%27146%27%20rx%3D%273%27%20fill%3D%27%2317191c%27%20stroke%3D%27%2333373d%27/%3E%3Crect%20x%3D%27406%27%20y%3D%2772%27%20width%3D%2770%27%20height%3D%27102%27%20rx%3D%274%27%20fill%3D%27%23efe7d4%27%20stroke%3D%27%23c9bea3%27%20stroke-width%3D%272%27/%3E%3Crect%20x%3D%27420%27%20y%3D%2784%27%20width%3D%2748%27%20height%3D%2778%27%20rx%3D%273%27%20fill%3D%27%23fbf7ec%27%20stroke%3D%27%23c9bea3%27/%3E%3Crect%20x%3D%27428%27%20y%3D%27101%27%20width%3D%2730%27%20height%3D%276%27%20fill%3D%27%23c4c4c4%27/%3E%3Crect%20x%3D%27428%27%20y%3D%27139%27%20width%3D%2730%27%20height%3D%276%27%20fill%3D%27%23c4c4c4%27/%3E%3C/svg%3E", "stepup": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20440%20310%27%20font-family%3D%27Segoe%20UI%2C%20Arial%2C%20Helvetica%2C%20sans-serif%27%3E%3Ctitle%3EStep-up-Wandler%3C/title%3E%3Crect%20x%3D%2710%27%20y%3D%2710%27%20width%3D%27420%27%20height%3D%27290%27%20rx%3D%2710%27%20fill%3D%27%231f8a4c%27%20stroke%3D%27%2316683a%27%20stroke-width%3D%272%27/%3E%3Ccircle%20cx%3D%2734%27%20cy%3D%2734%27%20r%3D%2713%27%20fill%3D%27%23fff%27%20stroke%3D%27%23d8d8d8%27%20stroke-width%3D%274%27/%3E%3Ccircle%20cx%3D%27406%27%20cy%3D%2734%27%20r%3D%2713%27%20fill%3D%27%23fff%27%20stroke%3D%27%23d8d8d8%27%20stroke-width%3D%274%27/%3E%3Ccircle%20cx%3D%2734%27%20cy%3D%27276%27%20r%3D%2713%27%20fill%3D%27%23fff%27%20stroke%3D%27%23d8d8d8%27%20stroke-width%3D%274%27/%3E%3Ccircle%20cx%3D%27406%27%20cy%3D%27276%27%20r%3D%2713%27%20fill%3D%27%23fff%27%20stroke%3D%27%23d8d8d8%27%20stroke-width%3D%274%27/%3E%3Crect%20x%3D%2724%27%20y%3D%27108%27%20width%3D%2754%27%20height%3D%2792%27%20rx%3D%273%27%20fill%3D%27%231f63b8%27%20stroke%3D%27%23164a8a%27%20stroke-width%3D%272%27/%3E%3Ccircle%20cx%3D%2751%27%20cy%3D%27132%27%20r%3D%2714%27%20fill%3D%27%23c8ccd0%27%20stroke%3D%27%23888%27/%3E%3Cline%20x1%3D%2741%27%20y1%3D%27132%27%20x2%3D%2761%27%20y2%3D%27132%27%20stroke%3D%27%23555%27%20stroke-width%3D%273%27/%3E%3Ccircle%20cx%3D%2751%27%20cy%3D%27176%27%20r%3D%2714%27%20fill%3D%27%23c8ccd0%27%20stroke%3D%27%23888%27/%3E%3Cline%20x1%3D%2741%27%20y1%3D%27176%27%20x2%3D%2761%27%20y2%3D%27176%27%20stroke%3D%27%23555%27%20stroke-width%3D%273%27/%3E%3Crect%20x%3D%27362%27%20y%3D%27108%27%20width%3D%2754%27%20height%3D%2792%27%20rx%3D%273%27%20fill%3D%27%231f63b8%27%20stroke%3D%27%23164a8a%27%20stroke-width%3D%272%27/%3E%3Ccircle%20cx%3D%27389%27%20cy%3D%27132%27%20r%3D%2714%27%20fill%3D%27%23c8ccd0%27%20stroke%3D%27%23888%27/%3E%3Cline%20x1%3D%27379%27%20y1%3D%27132%27%20x2%3D%27399%27%20y2%3D%27132%27%20stroke%3D%27%23555%27%20stroke-width%3D%273%27/%3E%3Ccircle%20cx%3D%27389%27%20cy%3D%27176%27%20r%3D%2714%27%20fill%3D%27%23c8ccd0%27%20stroke%3D%27%23888%27/%3E%3Cline%20x1%3D%27379%27%20y1%3D%27176%27%20x2%3D%27399%27%20y2%3D%27176%27%20stroke%3D%27%23555%27%20stroke-width%3D%273%27/%3E%3Ctext%20x%3D%2751%27%20y%3D%27222%27%20font-size%3D%2716%27%20fill%3D%27%23fff%27%20text-anchor%3D%27middle%27%20font-weight%3D%27700%27%20%3EOUT%3C/text%3E%3Ctext%20x%3D%27389%27%20y%3D%27222%27%20font-size%3D%2716%27%20fill%3D%27%23fff%27%20text-anchor%3D%27middle%27%20font-weight%3D%27700%27%20%3EIN%3C/text%3E%3Ccircle%20cx%3D%27130%27%20cy%3D%2770%27%20r%3D%2726%27%20fill%3D%27%23c9ccd0%27%20stroke%3D%27%238a8f95%27%20stroke-width%3D%272%27/%3E%3Cpath%20d%3D%27M116%2056%20L144%2084%20M144%2056%20L116%2084%27%20stroke%3D%27%238a8f95%27%20stroke-width%3D%272%27/%3E%3Cpath%20d%3D%27M104%2070%20A26%2026%200%200%201%20117%2047%20L117%2093%20A26%2026%200%200%201%20104%2070%20z%27%20fill%3D%27%233d4248%27%20opacity%3D%27.85%27/%3E%3Ccircle%20cx%3D%27310%27%20cy%3D%2770%27%20r%3D%2726%27%20fill%3D%27%23c9ccd0%27%20stroke%3D%27%238a8f95%27%20stroke-width%3D%272%27/%3E%3Cpath%20d%3D%27M296%2056%20L324%2084%20M324%2056%20L296%2084%27%20stroke%3D%27%238a8f95%27%20stroke-width%3D%272%27/%3E%3Cpath%20d%3D%27M284%2070%20A26%2026%200%200%201%20297%2047%20L297%2093%20A26%2026%200%200%201%20284%2070%20z%27%20fill%3D%27%233d4248%27%20opacity%3D%27.85%27/%3E%3Ccircle%20cx%3D%27130%27%20cy%3D%27232%27%20r%3D%2726%27%20fill%3D%27%23c9ccd0%27%20stroke%3D%27%238a8f95%27%20stroke-width%3D%272%27/%3E%3Cpath%20d%3D%27M116%20218%20L144%20246%20M144%20218%20L116%20246%27%20stroke%3D%27%238a8f95%27%20stroke-width%3D%272%27/%3E%3Cpath%20d%3D%27M104%20232%20A26%2026%200%200%201%20117%20209%20L117%20255%20A26%2026%200%200%201%20104%20232%20z%27%20fill%3D%27%233d4248%27%20opacity%3D%27.85%27/%3E%3Ccircle%20cx%3D%27310%27%20cy%3D%27232%27%20r%3D%2726%27%20fill%3D%27%23c9ccd0%27%20stroke%3D%27%238a8f95%27%20stroke-width%3D%272%27/%3E%3Cpath%20d%3D%27M296%20218%20L324%20246%20M324%20218%20L296%20246%27%20stroke%3D%27%238a8f95%27%20stroke-width%3D%272%27/%3E%3Cpath%20d%3D%27M284%20232%20A26%2026%200%200%201%20297%20209%20L297%20255%20A26%2026%200%200%201%20284%20232%20z%27%20fill%3D%27%233d4248%27%20opacity%3D%27.85%27/%3E%3Crect%20x%3D%27180%27%20y%3D%2744%27%20width%3D%2780%27%20height%3D%2746%27%20rx%3D%272%27%20fill%3D%27%231a1a1a%27/%3E%3Ctext%20x%3D%27220%27%20y%3D%2772%27%20font-size%3D%2713%27%20fill%3D%27%23ccc%27%20text-anchor%3D%27middle%27%20font-weight%3D%27600%27%20%3ELM2587%3C/text%3E%3Ccircle%20cx%3D%27220%27%20cy%3D%27150%27%20r%3D%2746%27%20fill%3D%27%23b4692a%27%20stroke%3D%27%237d4417%27%20stroke-width%3D%273%27/%3E%3Cline%20x1%3D%27220%27%20y1%3D%27108%27%20x2%3D%27220%27%20y2%3D%27124%27%20stroke%3D%27%23e39a54%27%20stroke-width%3D%273%27%20transform%3D%27rotate%280%20220%20150%29%27/%3E%3Cline%20x1%3D%27220%27%20y1%3D%27108%27%20x2%3D%27220%27%20y2%3D%27124%27%20stroke%3D%27%23e39a54%27%20stroke-width%3D%273%27%20transform%3D%27rotate%2815%20220%20150%29%27/%3E%3Cline%20x1%3D%27220%27%20y1%3D%27108%27%20x2%3D%27220%27%20y2%3D%27124%27%20stroke%3D%27%23e39a54%27%20stroke-width%3D%273%27%20transform%3D%27rotate%2830%20220%20150%29%27/%3E%3Cline%20x1%3D%27220%27%20y1%3D%27108%27%20x2%3D%27220%27%20y2%3D%27124%27%20stroke%3D%27%23e39a54%27%20stroke-width%3D%273%27%20transform%3D%27rotate%2845%20220%20150%29%27/%3E%3Cline%20x1%3D%27220%27%20y1%3D%27108%27%20x2%3D%27220%27%20y2%3D%27124%27%20stroke%3D%27%23e39a54%27%20stroke-width%3D%273%27%20transform%3D%27rotate%2860%20220%20150%29%27/%3E%3Cline%20x1%3D%27220%27%20y1%3D%27108%27%20x2%3D%27220%27%20y2%3D%27124%27%20stroke%3D%27%23e39a54%27%20stroke-width%3D%273%27%20transform%3D%27rotate%2875%20220%20150%29%27/%3E%3Cline%20x1%3D%27220%27%20y1%3D%27108%27%20x2%3D%27220%27%20y2%3D%27124%27%20stroke%3D%27%23e39a54%27%20stroke-width%3D%273%27%20transform%3D%27rotate%2890%20220%20150%29%27/%3E%3Cline%20x1%3D%27220%27%20y1%3D%27108%27%20x2%3D%27220%27%20y2%3D%27124%27%20stroke%3D%27%23e39a54%27%20stroke-width%3D%273%27%20transform%3D%27rotate%28105%20220%20150%29%27/%3E%3Cline%20x1%3D%27220%27%20y1%3D%27108%27%20x2%3D%27220%27%20y2%3D%27124%27%20stroke%3D%27%23e39a54%27%20stroke-width%3D%273%27%20transform%3D%27rotate%28120%20220%20150%29%27/%3E%3Cline%20x1%3D%27220%27%20y1%3D%27108%27%20x2%3D%27220%27%20y2%3D%27124%27%20stroke%3D%27%23e39a54%27%20stroke-width%3D%273%27%20transform%3D%27rotate%28135%20220%20150%29%27/%3E%3Cline%20x1%3D%27220%27%20y1%3D%27108%27%20x2%3D%27220%27%20y2%3D%27124%27%20stroke%3D%27%23e39a54%27%20stroke-width%3D%273%27%20transform%3D%27rotate%28150%20220%20150%29%27/%3E%3Cline%20x1%3D%27220%27%20y1%3D%27108%27%20x2%3D%27220%27%20y2%3D%27124%27%20stroke%3D%27%23e39a54%27%20stroke-width%3D%273%27%20transform%3D%27rotate%28165%20220%20150%29%27/%3E%3Cline%20x1%3D%27220%27%20y1%3D%27108%27%20x2%3D%27220%27%20y2%3D%27124%27%20stroke%3D%27%23e39a54%27%20stroke-width%3D%273%27%20transform%3D%27rotate%28180%20220%20150%29%27/%3E%3Cline%20x1%3D%27220%27%20y1%3D%27108%27%20x2%3D%27220%27%20y2%3D%27124%27%20stroke%3D%27%23e39a54%27%20stroke-width%3D%273%27%20transform%3D%27rotate%28195%20220%20150%29%27/%3E%3Cline%20x1%3D%27220%27%20y1%3D%27108%27%20x2%3D%27220%27%20y2%3D%27124%27%20stroke%3D%27%23e39a54%27%20stroke-width%3D%273%27%20transform%3D%27rotate%28210%20220%20150%29%27/%3E%3Cline%20x1%3D%27220%27%20y1%3D%27108%27%20x2%3D%27220%27%20y2%3D%27124%27%20stroke%3D%27%23e39a54%27%20stroke-width%3D%273%27%20transform%3D%27rotate%28225%20220%20150%29%27/%3E%3Cline%20x1%3D%27220%27%20y1%3D%27108%27%20x2%3D%27220%27%20y2%3D%27124%27%20stroke%3D%27%23e39a54%27%20stroke-width%3D%273%27%20transform%3D%27rotate%28240%20220%20150%29%27/%3E%3Cline%20x1%3D%27220%27%20y1%3D%27108%27%20x2%3D%27220%27%20y2%3D%27124%27%20stroke%3D%27%23e39a54%27%20stroke-width%3D%273%27%20transform%3D%27rotate%28255%20220%20150%29%27/%3E%3Cline%20x1%3D%27220%27%20y1%3D%27108%27%20x2%3D%27220%27%20y2%3D%27124%27%20stroke%3D%27%23e39a54%27%20stroke-width%3D%273%27%20transform%3D%27rotate%28270%20220%20150%29%27/%3E%3Cline%20x1%3D%27220%27%20y1%3D%27108%27%20x2%3D%27220%27%20y2%3D%27124%27%20stroke%3D%27%23e39a54%27%20stroke-width%3D%273%27%20transform%3D%27rotate%28285%20220%20150%29%27/%3E%3Cline%20x1%3D%27220%27%20y1%3D%27108%27%20x2%3D%27220%27%20y2%3D%27124%27%20stroke%3D%27%23e39a54%27%20stroke-width%3D%273%27%20transform%3D%27rotate%28300%20220%20150%29%27/%3E%3Cline%20x1%3D%27220%27%20y1%3D%27108%27%20x2%3D%27220%27%20y2%3D%27124%27%20stroke%3D%27%23e39a54%27%20stroke-width%3D%273%27%20transform%3D%27rotate%28315%20220%20150%29%27/%3E%3Cline%20x1%3D%27220%27%20y1%3D%27108%27%20x2%3D%27220%27%20y2%3D%27124%27%20stroke%3D%27%23e39a54%27%20stroke-width%3D%273%27%20transform%3D%27rotate%28330%20220%20150%29%27/%3E%3Cline%20x1%3D%27220%27%20y1%3D%27108%27%20x2%3D%27220%27%20y2%3D%27124%27%20stroke%3D%27%23e39a54%27%20stroke-width%3D%273%27%20transform%3D%27rotate%28345%20220%20150%29%27/%3E%3Ccircle%20cx%3D%27220%27%20cy%3D%27150%27%20r%3D%2720%27%20fill%3D%27%231f8a4c%27%20stroke%3D%27%237d4417%27%20stroke-width%3D%273%27/%3E%3Crect%20x%3D%27192%27%20y%3D%27212%27%20width%3D%2756%27%20height%3D%2750%27%20rx%3D%274%27%20fill%3D%27%232a64c4%27%20stroke%3D%27%231d4a93%27%20stroke-width%3D%272%27/%3E%3Ccircle%20cx%3D%27206%27%20cy%3D%27226%27%20r%3D%279%27%20fill%3D%27%23e2c06a%27%20stroke%3D%27%239c7d2c%27/%3E%3Cline%20x1%3D%27200%27%20y1%3D%27226%27%20x2%3D%27212%27%20y2%3D%27226%27%20stroke%3D%27%237a5d14%27%20stroke-width%3D%272.5%27/%3E%3Cg%3E%3Crect%20x%3D%27150%27%20y%3D%27130%27%20width%3D%2720%27%20height%3D%2710%27%20fill%3D%27%233b3b3b%27/%3E%3Crect%20x%3D%27150%27%20y%3D%27130%27%20width%3D%275%27%20height%3D%2710%27%20fill%3D%27%23cfcfcf%27/%3E%3Crect%20x%3D%27165%27%20y%3D%27130%27%20width%3D%275%27%20height%3D%2710%27%20fill%3D%27%23cfcfcf%27/%3E%3C/g%3E%3Cg%3E%3Crect%20x%3D%27150%27%20y%3D%27150%27%20width%3D%2720%27%20height%3D%2710%27%20fill%3D%27%233b3b3b%27/%3E%3Crect%20x%3D%27150%27%20y%3D%27150%27%20width%3D%275%27%20height%3D%2710%27%20fill%3D%27%23cfcfcf%27/%3E%3Crect%20x%3D%27165%27%20y%3D%27150%27%20width%3D%275%27%20height%3D%2710%27%20fill%3D%27%23cfcfcf%27/%3E%3C/g%3E%3Cg%3E%3Crect%20x%3D%27150%27%20y%3D%27170%27%20width%3D%2720%27%20height%3D%2710%27%20fill%3D%27%233b3b3b%27/%3E%3Crect%20x%3D%27150%27%20y%3D%27170%27%20width%3D%275%27%20height%3D%2710%27%20fill%3D%27%23cfcfcf%27/%3E%3Crect%20x%3D%27165%27%20y%3D%27170%27%20width%3D%275%27%20height%3D%2710%27%20fill%3D%27%23cfcfcf%27/%3E%3C/g%3E%3C/svg%3E", "treiber": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20360%20360%27%20font-family%3D%27Segoe%20UI%2C%20Arial%2C%20Helvetica%2C%20sans-serif%27%3E%3Ctitle%3EMotortreiber%2C%20Anschl%C3%BCsse%3C/title%3E%3Crect%20x%3D%2710%27%20y%3D%2710%27%20width%3D%27340%27%20height%3D%27340%27%20rx%3D%2714%27%20fill%3D%27%2317191c%27%20stroke%3D%27%2333373d%27%20stroke-width%3D%272%27/%3E%3Cpath%20d%3D%27M45%2030%20l12%2022%20h-24%20z%27%20fill%3D%27%23e9e9e9%27/%3E%3Crect%20x%3D%27160%27%20y%3D%2722%27%20width%3D%2734%27%20height%3D%2714%27%20rx%3D%272%27%20fill%3D%27%23e8e8e8%27/%3E%3Crect%20x%3D%27170%27%20y%3D%2724%27%20width%3D%2714%27%20height%3D%2710%27%20fill%3D%27%23b9c3cc%27/%3E%3Crect%20x%3D%27140%27%20y%3D%27130%27%20width%3D%2780%27%20height%3D%2770%27%20rx%3D%274%27%20fill%3D%27%230d0e10%27%20stroke%3D%27%23444%27%20stroke-width%3D%272%27/%3E%3Crect%20x%3D%27146%27%20y%3D%27122%27%20width%3D%276%27%20height%3D%278%27%20fill%3D%27%23bdbdbd%27/%3E%3Crect%20x%3D%27146%27%20y%3D%27200%27%20width%3D%276%27%20height%3D%278%27%20fill%3D%27%23bdbdbd%27/%3E%3Crect%20x%3D%27158%27%20y%3D%27122%27%20width%3D%276%27%20height%3D%278%27%20fill%3D%27%23bdbdbd%27/%3E%3Crect%20x%3D%27158%27%20y%3D%27200%27%20width%3D%276%27%20height%3D%278%27%20fill%3D%27%23bdbdbd%27/%3E%3Crect%20x%3D%27170%27%20y%3D%27122%27%20width%3D%276%27%20height%3D%278%27%20fill%3D%27%23bdbdbd%27/%3E%3Crect%20x%3D%27170%27%20y%3D%27200%27%20width%3D%276%27%20height%3D%278%27%20fill%3D%27%23bdbdbd%27/%3E%3Crect%20x%3D%27182%27%20y%3D%27122%27%20width%3D%276%27%20height%3D%278%27%20fill%3D%27%23bdbdbd%27/%3E%3Crect%20x%3D%27182%27%20y%3D%27200%27%20width%3D%276%27%20height%3D%278%27%20fill%3D%27%23bdbdbd%27/%3E%3Crect%20x%3D%27194%27%20y%3D%27122%27%20width%3D%276%27%20height%3D%278%27%20fill%3D%27%23bdbdbd%27/%3E%3Crect%20x%3D%27194%27%20y%3D%27200%27%20width%3D%276%27%20height%3D%278%27%20fill%3D%27%23bdbdbd%27/%3E%3Crect%20x%3D%27206%27%20y%3D%27122%27%20width%3D%276%27%20height%3D%278%27%20fill%3D%27%23bdbdbd%27/%3E%3Crect%20x%3D%27206%27%20y%3D%27200%27%20width%3D%276%27%20height%3D%278%27%20fill%3D%27%23bdbdbd%27/%3E%3Ccircle%20cx%3D%2738%27%20cy%3D%2772%27%20r%3D%2712%27%20fill%3D%27%23d9a845%27%20stroke%3D%27%23a87d26%27%20stroke-width%3D%272%27/%3E%3Ccircle%20cx%3D%2738%27%20cy%3D%2772%27%20r%3D%275.4%27%20fill%3D%27%232a2a2a%27/%3E%3Ctext%20x%3D%2760%27%20y%3D%2779%27%20font-size%3D%2721%27%20fill%3D%27%23f4f4f1%27%20text-anchor%3D%27start%27%20font-weight%3D%27700%27%20%3EDIR1%3C/text%3E%3Ccircle%20cx%3D%27322%27%20cy%3D%2772%27%20r%3D%2712%27%20fill%3D%27%23d9a845%27%20stroke%3D%27%23a87d26%27%20stroke-width%3D%272%27/%3E%3Ccircle%20cx%3D%27322%27%20cy%3D%2772%27%20r%3D%275.4%27%20fill%3D%27%232a2a2a%27/%3E%3Ctext%20x%3D%27300%27%20y%3D%2779%27%20font-size%3D%2721%27%20fill%3D%27%23f4f4f1%27%20text-anchor%3D%27end%27%20font-weight%3D%27700%27%20%3EM1%2B%3C/text%3E%3Ccircle%20cx%3D%2738%27%20cy%3D%27122%27%20r%3D%2712%27%20fill%3D%27%23d9a845%27%20stroke%3D%27%23a87d26%27%20stroke-width%3D%272%27/%3E%3Ccircle%20cx%3D%2738%27%20cy%3D%27122%27%20r%3D%275.4%27%20fill%3D%27%232a2a2a%27/%3E%3Ctext%20x%3D%2760%27%20y%3D%27129%27%20font-size%3D%2721%27%20fill%3D%27%23f4f4f1%27%20text-anchor%3D%27start%27%20font-weight%3D%27700%27%20%3EPWM1%3C/text%3E%3Ccircle%20cx%3D%27322%27%20cy%3D%27122%27%20r%3D%2712%27%20fill%3D%27%23d9a845%27%20stroke%3D%27%23a87d26%27%20stroke-width%3D%272%27/%3E%3Ccircle%20cx%3D%27322%27%20cy%3D%27122%27%20r%3D%275.4%27%20fill%3D%27%232a2a2a%27/%3E%3Ctext%20x%3D%27300%27%20y%3D%27129%27%20font-size%3D%2721%27%20fill%3D%27%23f4f4f1%27%20text-anchor%3D%27end%27%20font-weight%3D%27700%27%20%3EM1%E2%88%92%3C/text%3E%3Ccircle%20cx%3D%2738%27%20cy%3D%27172%27%20r%3D%2712%27%20fill%3D%27%23d9a845%27%20stroke%3D%27%23a87d26%27%20stroke-width%3D%272%27/%3E%3Ccircle%20cx%3D%2738%27%20cy%3D%27172%27%20r%3D%275.4%27%20fill%3D%27%232a2a2a%27/%3E%3Ctext%20x%3D%2760%27%20y%3D%27179%27%20font-size%3D%2721%27%20fill%3D%27%23f4f4f1%27%20text-anchor%3D%27start%27%20font-weight%3D%27700%27%20%3EPWM2%3C/text%3E%3Ccircle%20cx%3D%27322%27%20cy%3D%27172%27%20r%3D%2712%27%20fill%3D%27%23d9a845%27%20stroke%3D%27%23a87d26%27%20stroke-width%3D%272%27/%3E%3Ccircle%20cx%3D%27322%27%20cy%3D%27172%27%20r%3D%275.4%27%20fill%3D%27%232a2a2a%27/%3E%3Ctext%20x%3D%27300%27%20y%3D%27179%27%20font-size%3D%2721%27%20fill%3D%27%23f4f4f1%27%20text-anchor%3D%27end%27%20font-weight%3D%27700%27%20%3EM2%2B%3C/text%3E%3Ccircle%20cx%3D%2738%27%20cy%3D%27222%27%20r%3D%2712%27%20fill%3D%27%23d9a845%27%20stroke%3D%27%23a87d26%27%20stroke-width%3D%272%27/%3E%3Ccircle%20cx%3D%2738%27%20cy%3D%27222%27%20r%3D%275.4%27%20fill%3D%27%232a2a2a%27/%3E%3Ctext%20x%3D%2760%27%20y%3D%27229%27%20font-size%3D%2721%27%20fill%3D%27%23f4f4f1%27%20text-anchor%3D%27start%27%20font-weight%3D%27700%27%20%3EDIR2%3C/text%3E%3Ccircle%20cx%3D%27322%27%20cy%3D%27222%27%20r%3D%2712%27%20fill%3D%27%23d9a845%27%20stroke%3D%27%23a87d26%27%20stroke-width%3D%272%27/%3E%3Ccircle%20cx%3D%27322%27%20cy%3D%27222%27%20r%3D%275.4%27%20fill%3D%27%232a2a2a%27/%3E%3Ctext%20x%3D%27300%27%20y%3D%27229%27%20font-size%3D%2721%27%20fill%3D%27%23f4f4f1%27%20text-anchor%3D%27end%27%20font-weight%3D%27700%27%20%3EM2%E2%88%92%3C/text%3E%3Ccircle%20cx%3D%2738%27%20cy%3D%27272%27%20r%3D%2712%27%20fill%3D%27%23d9a845%27%20stroke%3D%27%23a87d26%27%20stroke-width%3D%272%27/%3E%3Ccircle%20cx%3D%2738%27%20cy%3D%27272%27%20r%3D%275.4%27%20fill%3D%27%232a2a2a%27/%3E%3Ctext%20x%3D%2760%27%20y%3D%27279%27%20font-size%3D%2721%27%20fill%3D%27%23f4f4f1%27%20text-anchor%3D%27start%27%20font-weight%3D%27700%27%20%3EGND%3C/text%3E%3Ccircle%20cx%3D%27322%27%20cy%3D%27272%27%20r%3D%2712%27%20fill%3D%27%23d9a845%27%20stroke%3D%27%23a87d26%27%20stroke-width%3D%272%27/%3E%3Ccircle%20cx%3D%27322%27%20cy%3D%27272%27%20r%3D%275.4%27%20fill%3D%27%232a2a2a%27/%3E%3Ctext%20x%3D%27300%27%20y%3D%27279%27%20font-size%3D%2721%27%20fill%3D%27%23f4f4f1%27%20text-anchor%3D%27end%27%20font-weight%3D%27700%27%20%3EGND%3C/text%3E%3Ccircle%20cx%3D%2738%27%20cy%3D%27322%27%20r%3D%2712%27%20fill%3D%27%23d9a845%27%20stroke%3D%27%23a87d26%27%20stroke-width%3D%272%27/%3E%3Ccircle%20cx%3D%2738%27%20cy%3D%27322%27%20r%3D%275.4%27%20fill%3D%27%232a2a2a%27/%3E%3Ctext%20x%3D%2760%27%20y%3D%27329%27%20font-size%3D%2721%27%20fill%3D%27%23f4f4f1%27%20text-anchor%3D%27start%27%20font-weight%3D%27700%27%20%3EVCC%3C/text%3E%3Ccircle%20cx%3D%27322%27%20cy%3D%27322%27%20r%3D%2712%27%20fill%3D%27%23d9a845%27%20stroke%3D%27%23a87d26%27%20stroke-width%3D%272%27/%3E%3Ccircle%20cx%3D%27322%27%20cy%3D%27322%27%20r%3D%275.4%27%20fill%3D%27%232a2a2a%27/%3E%3Ctext%20x%3D%27300%27%20y%3D%27329%27%20font-size%3D%2721%27%20fill%3D%27%23f4f4f1%27%20text-anchor%3D%27end%27%20font-weight%3D%27700%27%20%3EVM%28%26lt%3B12V%29%3C/text%3E%3C/svg%3E", "urm09_hinten": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20520%20260%27%20font-family%3D%27Segoe%20UI%2C%20Arial%2C%20Helvetica%2C%20sans-serif%27%3E%3Ctitle%3EUltraschallsensor%2C%20R%C3%BCckseite%20mit%20Stecker%3C/title%3E%3Crect%20x%3D%2710%27%20y%3D%2710%27%20width%3D%27500%27%20height%3D%27240%27%20rx%3D%2718%27%20fill%3D%27%2317191c%27%20stroke%3D%27%2333373d%27%20stroke-width%3D%272%27/%3E%3Ccircle%20cx%3D%2752%27%20cy%3D%2752%27%20r%3D%2730%27%20fill%3D%27%23d9a845%27%20stroke%3D%27%23a87d26%27%20stroke-width%3D%272%27/%3E%3Ccircle%20cx%3D%2776.0%27%20cy%3D%2752.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2772.8%27%20cy%3D%2764.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2764.0%27%20cy%3D%2772.8%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2752.0%27%20cy%3D%2776.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2740.0%27%20cy%3D%2772.8%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2731.2%27%20cy%3D%2764.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2728.0%27%20cy%3D%2752.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2731.2%27%20cy%3D%2740.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2740.0%27%20cy%3D%2731.2%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2752.0%27%20cy%3D%2728.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2764.0%27%20cy%3D%2731.2%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2772.8%27%20cy%3D%2740.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2752%27%20cy%3D%2752%27%20r%3D%2716.5%27%20fill%3D%27%23fff%27%20stroke%3D%27%23a87d26%27%20stroke-width%3D%271.5%27/%3E%3Ccircle%20cx%3D%27468%27%20cy%3D%2752%27%20r%3D%2730%27%20fill%3D%27%23d9a845%27%20stroke%3D%27%23a87d26%27%20stroke-width%3D%272%27/%3E%3Ccircle%20cx%3D%27492.0%27%20cy%3D%2752.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27488.8%27%20cy%3D%2764.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27480.0%27%20cy%3D%2772.8%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27468.0%27%20cy%3D%2776.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27456.0%27%20cy%3D%2772.8%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27447.2%27%20cy%3D%2764.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27444.0%27%20cy%3D%2752.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27447.2%27%20cy%3D%2740.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27456.0%27%20cy%3D%2731.2%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27468.0%27%20cy%3D%2728.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27480.0%27%20cy%3D%2731.2%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27488.8%27%20cy%3D%2740.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27468%27%20cy%3D%2752%27%20r%3D%2716.5%27%20fill%3D%27%23fff%27%20stroke%3D%27%23a87d26%27%20stroke-width%3D%271.5%27/%3E%3Ccircle%20cx%3D%2752%27%20cy%3D%27208%27%20r%3D%2730%27%20fill%3D%27%23d9a845%27%20stroke%3D%27%23a87d26%27%20stroke-width%3D%272%27/%3E%3Ccircle%20cx%3D%2776.0%27%20cy%3D%27208.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2772.8%27%20cy%3D%27220.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2764.0%27%20cy%3D%27228.8%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2752.0%27%20cy%3D%27232.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2740.0%27%20cy%3D%27228.8%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2731.2%27%20cy%3D%27220.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2728.0%27%20cy%3D%27208.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2731.2%27%20cy%3D%27196.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2740.0%27%20cy%3D%27187.2%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2752.0%27%20cy%3D%27184.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2764.0%27%20cy%3D%27187.2%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2772.8%27%20cy%3D%27196.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2752%27%20cy%3D%27208%27%20r%3D%2716.5%27%20fill%3D%27%23fff%27%20stroke%3D%27%23a87d26%27%20stroke-width%3D%271.5%27/%3E%3Ccircle%20cx%3D%27468%27%20cy%3D%27208%27%20r%3D%2730%27%20fill%3D%27%23d9a845%27%20stroke%3D%27%23a87d26%27%20stroke-width%3D%272%27/%3E%3Ccircle%20cx%3D%27492.0%27%20cy%3D%27208.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27488.8%27%20cy%3D%27220.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27480.0%27%20cy%3D%27228.8%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27468.0%27%20cy%3D%27232.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27456.0%27%20cy%3D%27228.8%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27447.2%27%20cy%3D%27220.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27444.0%27%20cy%3D%27208.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27447.2%27%20cy%3D%27196.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27456.0%27%20cy%3D%27187.2%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27468.0%27%20cy%3D%27184.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27480.0%27%20cy%3D%27187.2%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27488.8%27%20cy%3D%27196.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27468%27%20cy%3D%27208%27%20r%3D%2716.5%27%20fill%3D%27%23fff%27%20stroke%3D%27%23a87d26%27%20stroke-width%3D%271.5%27/%3E%3Crect%20x%3D%27108%27%20y%3D%2722%27%20width%3D%2780%27%20height%3D%2728%27%20fill%3D%27%23f4f4f1%27/%3E%3Ctext%20x%3D%27148%27%20y%3D%2743%27%20font-size%3D%2718%27%20fill%3D%27%23111%27%20text-anchor%3D%27middle%27%20font-weight%3D%27700%27%20%3EGravity%3C/text%3E%3Ctext%20x%3D%27196%27%20y%3D%2743%27%20font-size%3D%2718%27%20fill%3D%27%23f4f4f1%27%20text-anchor%3D%27start%27%20font-weight%3D%27700%27%20%3EUltrasonic%20Sensor%28V2.0%29%3C/text%3E%3Crect%20x%3D%27218%27%20y%3D%2756%27%20width%3D%2726%27%20height%3D%2722%27%20fill%3D%27%23ddd%27/%3E%3Crect%20x%3D%27200%27%20y%3D%2792%27%20width%3D%27112%27%20height%3D%2752%27%20rx%3D%273%27%20fill%3D%27%23101113%27%20stroke%3D%27%23444%27%20stroke-width%3D%272%27/%3E%3Crect%20x%3D%27205%27%20y%3D%2784%27%20width%3D%277%27%20height%3D%278%27%20fill%3D%27%23bbb%27/%3E%3Crect%20x%3D%27205%27%20y%3D%27144%27%20width%3D%277%27%20height%3D%278%27%20fill%3D%27%23bbb%27/%3E%3Crect%20x%3D%27220%27%20y%3D%2784%27%20width%3D%277%27%20height%3D%278%27%20fill%3D%27%23bbb%27/%3E%3Crect%20x%3D%27220%27%20y%3D%27144%27%20width%3D%277%27%20height%3D%278%27%20fill%3D%27%23bbb%27/%3E%3Crect%20x%3D%27235%27%20y%3D%2784%27%20width%3D%277%27%20height%3D%278%27%20fill%3D%27%23bbb%27/%3E%3Crect%20x%3D%27235%27%20y%3D%27144%27%20width%3D%277%27%20height%3D%278%27%20fill%3D%27%23bbb%27/%3E%3Crect%20x%3D%27250%27%20y%3D%2784%27%20width%3D%277%27%20height%3D%278%27%20fill%3D%27%23bbb%27/%3E%3Crect%20x%3D%27250%27%20y%3D%27144%27%20width%3D%277%27%20height%3D%278%27%20fill%3D%27%23bbb%27/%3E%3Crect%20x%3D%27265%27%20y%3D%2784%27%20width%3D%277%27%20height%3D%278%27%20fill%3D%27%23bbb%27/%3E%3Crect%20x%3D%27265%27%20y%3D%27144%27%20width%3D%277%27%20height%3D%278%27%20fill%3D%27%23bbb%27/%3E%3Crect%20x%3D%27280%27%20y%3D%2784%27%20width%3D%277%27%20height%3D%278%27%20fill%3D%27%23bbb%27/%3E%3Crect%20x%3D%27280%27%20y%3D%27144%27%20width%3D%277%27%20height%3D%278%27%20fill%3D%27%23bbb%27/%3E%3Crect%20x%3D%27295%27%20y%3D%2784%27%20width%3D%277%27%20height%3D%278%27%20fill%3D%27%23bbb%27/%3E%3Crect%20x%3D%27295%27%20y%3D%27144%27%20width%3D%277%27%20height%3D%278%27%20fill%3D%27%23bbb%27/%3E%3Crect%20x%3D%27338%27%20y%3D%27104%27%20width%3D%2734%27%20height%3D%2734%27%20rx%3D%273%27%20fill%3D%27%23232529%27%20stroke%3D%27%23555%27/%3E%3Cg%20transform%3D%27rotate%2890%20181.0%20117.0%29%27%3E%3Crect%20x%3D%27172%27%20y%3D%27112%27%20width%3D%2718%27%20height%3D%2710%27%20fill%3D%27%233b3b3b%27/%3E%3Crect%20x%3D%27172%27%20y%3D%27112%27%20width%3D%275%27%20height%3D%2710%27%20fill%3D%27%23cfcfcf%27/%3E%3Crect%20x%3D%27185%27%20y%3D%27112%27%20width%3D%275%27%20height%3D%2710%27%20fill%3D%27%23cfcfcf%27/%3E%3C/g%3E%3Cg%3E%3Crect%20x%3D%27390%27%20y%3D%27100%27%20width%3D%2722%27%20height%3D%2711%27%20fill%3D%27%233b3b3b%27/%3E%3Crect%20x%3D%27390%27%20y%3D%27100%27%20width%3D%275%27%20height%3D%2711%27%20fill%3D%27%23cfcfcf%27/%3E%3Crect%20x%3D%27407%27%20y%3D%27100%27%20width%3D%275%27%20height%3D%2711%27%20fill%3D%27%23cfcfcf%27/%3E%3C/g%3E%3Cg%3E%3Crect%20x%3D%27390%27%20y%3D%27124%27%20width%3D%2722%27%20height%3D%2711%27%20fill%3D%27%233b3b3b%27/%3E%3Crect%20x%3D%27390%27%20y%3D%27124%27%20width%3D%275%27%20height%3D%2711%27%20fill%3D%27%23cfcfcf%27/%3E%3Crect%20x%3D%27407%27%20y%3D%27124%27%20width%3D%275%27%20height%3D%2711%27%20fill%3D%27%23cfcfcf%27/%3E%3C/g%3E%3Cg%3E%3Crect%20x%3D%27160%27%20y%3D%27150%27%20width%3D%2722%27%20height%3D%2711%27%20fill%3D%27%233b3b3b%27/%3E%3Crect%20x%3D%27160%27%20y%3D%27150%27%20width%3D%275%27%20height%3D%2711%27%20fill%3D%27%23cfcfcf%27/%3E%3Crect%20x%3D%27177%27%20y%3D%27150%27%20width%3D%275%27%20height%3D%2711%27%20fill%3D%27%23cfcfcf%27/%3E%3C/g%3E%3Ctext%20x%3D%27236%27%20y%3D%27178%27%20font-size%3D%2720%27%20fill%3D%27%23f4f4f1%27%20text-anchor%3D%27middle%27%20font-weight%3D%27700%27%20%3E%E2%88%92%3C/text%3E%3Ctext%20x%3D%27262%27%20y%3D%27178%27%20font-size%3D%2720%27%20fill%3D%27%23f4f4f1%27%20text-anchor%3D%27middle%27%20font-weight%3D%27700%27%20%3E%2B%3C/text%3E%3Ctext%20x%3D%27288%27%20y%3D%27178%27%20font-size%3D%2720%27%20fill%3D%27%23f4f4f1%27%20text-anchor%3D%27middle%27%20font-weight%3D%27700%27%20%3ED%3C/text%3E%3Crect%20x%3D%27215%27%20y%3D%27186%27%20width%3D%2794%27%20height%3D%2746%27%20rx%3D%273%27%20fill%3D%27%23efe7d4%27%20stroke%3D%27%23c9bea3%27%20stroke-width%3D%272%27/%3E%3Crect%20x%3D%27221%27%20y%3D%27192%27%20width%3D%2782%27%20height%3D%2726%27%20rx%3D%272%27%20fill%3D%27%23fbf7ec%27%20stroke%3D%27%23c9bea3%27/%3E%3Crect%20x%3D%27233.0%27%20y%3D%27198%27%20width%3D%276%27%20height%3D%2714%27%20fill%3D%27%23c9c9c9%27/%3E%3Crect%20x%3D%27259.0%27%20y%3D%27198%27%20width%3D%276%27%20height%3D%2714%27%20fill%3D%27%23c9c9c9%27/%3E%3Crect%20x%3D%27285.0%27%20y%3D%27198%27%20width%3D%276%27%20height%3D%2714%27%20fill%3D%27%23c9c9c9%27/%3E%3Crect%20x%3D%27250.0%27%20y%3D%27226%27%20width%3D%2724%27%20height%3D%276%27%20fill%3D%27%23c9bea3%27/%3E%3Crect%20x%3D%27326%27%20y%3D%27192%27%20width%3D%2728%27%20height%3D%2730%27%20fill%3D%27none%27%20stroke%3D%27%23f4f4f1%27%20stroke-width%3D%272%27/%3E%3Ctext%20x%3D%27340%27%20y%3D%27215%27%20font-size%3D%2720%27%20fill%3D%27%23f4f4f1%27%20text-anchor%3D%27middle%27%20font-weight%3D%27700%27%20%3ED%3C/text%3E%3Ctext%20x%3D%27368%27%20y%3D%27222%27%20font-size%3D%2715%27%20fill%3D%27%23f4f4f1%27%20text-anchor%3D%27start%27%20font-weight%3D%27600%27%20%3EURM09%3C/text%3E%3Ctext%20x%3D%27368%27%20y%3D%27242%27%20font-size%3D%2713%27%20fill%3D%27%23f4f4f1%27%20text-anchor%3D%27start%27%20font-weight%3D%27600%27%20%3E200%3C/text%3E%3Ccircle%20cx%3D%27110%27%20cy%3D%27214%27%20r%3D%277%27%20fill%3D%27%23d9a845%27%20stroke%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27132%27%20cy%3D%27214%27%20r%3D%277%27%20fill%3D%27%23d9a845%27%20stroke%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27154%27%20cy%3D%27214%27%20r%3D%277%27%20fill%3D%27%23d9a845%27%20stroke%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27176%27%20cy%3D%27214%27%20r%3D%277%27%20fill%3D%27%23d9a845%27%20stroke%3D%27%23a87d26%27/%3E%3C/svg%3E", "urm09_vorn": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20520%20260%27%20font-family%3D%27Segoe%20UI%2C%20Arial%2C%20Helvetica%2C%20sans-serif%27%3E%3Ctitle%3EUltraschallsensor%2C%20Vorderseite%3C/title%3E%3Crect%20x%3D%2710%27%20y%3D%2710%27%20width%3D%27500%27%20height%3D%27240%27%20rx%3D%2718%27%20fill%3D%27%2317191c%27%20stroke%3D%27%2333373d%27%20stroke-width%3D%272%27/%3E%3Ccircle%20cx%3D%2752%27%20cy%3D%2752%27%20r%3D%2730%27%20fill%3D%27%23d9a845%27%20stroke%3D%27%23a87d26%27%20stroke-width%3D%272%27/%3E%3Ccircle%20cx%3D%2776.0%27%20cy%3D%2752.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2772.8%27%20cy%3D%2764.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2764.0%27%20cy%3D%2772.8%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2752.0%27%20cy%3D%2776.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2740.0%27%20cy%3D%2772.8%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2731.2%27%20cy%3D%2764.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2728.0%27%20cy%3D%2752.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2731.2%27%20cy%3D%2740.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2740.0%27%20cy%3D%2731.2%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2752.0%27%20cy%3D%2728.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2764.0%27%20cy%3D%2731.2%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2772.8%27%20cy%3D%2740.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2752%27%20cy%3D%2752%27%20r%3D%2716.5%27%20fill%3D%27%23fff%27%20stroke%3D%27%23a87d26%27%20stroke-width%3D%271.5%27/%3E%3Ccircle%20cx%3D%27468%27%20cy%3D%2752%27%20r%3D%2730%27%20fill%3D%27%23d9a845%27%20stroke%3D%27%23a87d26%27%20stroke-width%3D%272%27/%3E%3Ccircle%20cx%3D%27492.0%27%20cy%3D%2752.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27488.8%27%20cy%3D%2764.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27480.0%27%20cy%3D%2772.8%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27468.0%27%20cy%3D%2776.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27456.0%27%20cy%3D%2772.8%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27447.2%27%20cy%3D%2764.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27444.0%27%20cy%3D%2752.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27447.2%27%20cy%3D%2740.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27456.0%27%20cy%3D%2731.2%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27468.0%27%20cy%3D%2728.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27480.0%27%20cy%3D%2731.2%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27488.8%27%20cy%3D%2740.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27468%27%20cy%3D%2752%27%20r%3D%2716.5%27%20fill%3D%27%23fff%27%20stroke%3D%27%23a87d26%27%20stroke-width%3D%271.5%27/%3E%3Ccircle%20cx%3D%2752%27%20cy%3D%27208%27%20r%3D%2730%27%20fill%3D%27%23d9a845%27%20stroke%3D%27%23a87d26%27%20stroke-width%3D%272%27/%3E%3Ccircle%20cx%3D%2776.0%27%20cy%3D%27208.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2772.8%27%20cy%3D%27220.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2764.0%27%20cy%3D%27228.8%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2752.0%27%20cy%3D%27232.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2740.0%27%20cy%3D%27228.8%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2731.2%27%20cy%3D%27220.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2728.0%27%20cy%3D%27208.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2731.2%27%20cy%3D%27196.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2740.0%27%20cy%3D%27187.2%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2752.0%27%20cy%3D%27184.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2764.0%27%20cy%3D%27187.2%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2772.8%27%20cy%3D%27196.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%2752%27%20cy%3D%27208%27%20r%3D%2716.5%27%20fill%3D%27%23fff%27%20stroke%3D%27%23a87d26%27%20stroke-width%3D%271.5%27/%3E%3Ccircle%20cx%3D%27468%27%20cy%3D%27208%27%20r%3D%2730%27%20fill%3D%27%23d9a845%27%20stroke%3D%27%23a87d26%27%20stroke-width%3D%272%27/%3E%3Ccircle%20cx%3D%27492.0%27%20cy%3D%27208.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27488.8%27%20cy%3D%27220.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27480.0%27%20cy%3D%27228.8%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27468.0%27%20cy%3D%27232.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27456.0%27%20cy%3D%27228.8%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27447.2%27%20cy%3D%27220.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27444.0%27%20cy%3D%27208.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27447.2%27%20cy%3D%27196.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27456.0%27%20cy%3D%27187.2%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27468.0%27%20cy%3D%27184.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27480.0%27%20cy%3D%27187.2%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27488.8%27%20cy%3D%27196.0%27%20r%3D%272.2%27%20fill%3D%27%23a87d26%27/%3E%3Ccircle%20cx%3D%27468%27%20cy%3D%27208%27%20r%3D%2716.5%27%20fill%3D%27%23fff%27%20stroke%3D%27%23a87d26%27%20stroke-width%3D%271.5%27/%3E%3Ccircle%20cx%3D%27160%27%20cy%3D%27130%27%20r%3D%2792%27%20fill%3D%27%232b2d30%27%20stroke%3D%27%2345484d%27%20stroke-width%3D%273%27/%3E%3Ccircle%20cx%3D%27160%27%20cy%3D%27130%27%20r%3D%2779%27%20fill%3D%27%231b1c1f%27/%3E%3Ccircle%20cx%3D%27160%27%20cy%3D%27130%27%20r%3D%2766%27%20fill%3D%27none%27%20stroke%3D%27%233c3f44%27%20stroke-width%3D%275%27/%3E%3Ccircle%20cx%3D%27160%27%20cy%3D%27130%27%20r%3D%2750%27%20fill%3D%27none%27%20stroke%3D%27%233c3f44%27%20stroke-width%3D%275%27/%3E%3Ccircle%20cx%3D%27160%27%20cy%3D%27130%27%20r%3D%2733%27%20fill%3D%27none%27%20stroke%3D%27%233c3f44%27%20stroke-width%3D%275%27/%3E%3Cline%20x1%3D%27160%27%20y1%3D%27130%27%20x2%3D%27160%27%20y2%3D%2756%27%20stroke%3D%27%2326282b%27%20stroke-width%3D%276%27%20transform%3D%27rotate%280%20160%20130%29%27/%3E%3Cline%20x1%3D%27160%27%20y1%3D%27130%27%20x2%3D%27160%27%20y2%3D%2756%27%20stroke%3D%27%2326282b%27%20stroke-width%3D%276%27%20transform%3D%27rotate%2845%20160%20130%29%27/%3E%3Cline%20x1%3D%27160%27%20y1%3D%27130%27%20x2%3D%27160%27%20y2%3D%2756%27%20stroke%3D%27%2326282b%27%20stroke-width%3D%276%27%20transform%3D%27rotate%2890%20160%20130%29%27/%3E%3Cline%20x1%3D%27160%27%20y1%3D%27130%27%20x2%3D%27160%27%20y2%3D%2756%27%20stroke%3D%27%2326282b%27%20stroke-width%3D%276%27%20transform%3D%27rotate%28135%20160%20130%29%27/%3E%3Cline%20x1%3D%27160%27%20y1%3D%27130%27%20x2%3D%27160%27%20y2%3D%2756%27%20stroke%3D%27%2326282b%27%20stroke-width%3D%276%27%20transform%3D%27rotate%28180%20160%20130%29%27/%3E%3Cline%20x1%3D%27160%27%20y1%3D%27130%27%20x2%3D%27160%27%20y2%3D%2756%27%20stroke%3D%27%2326282b%27%20stroke-width%3D%276%27%20transform%3D%27rotate%28225%20160%20130%29%27/%3E%3Cline%20x1%3D%27160%27%20y1%3D%27130%27%20x2%3D%27160%27%20y2%3D%2756%27%20stroke%3D%27%2326282b%27%20stroke-width%3D%276%27%20transform%3D%27rotate%28270%20160%20130%29%27/%3E%3Cline%20x1%3D%27160%27%20y1%3D%27130%27%20x2%3D%27160%27%20y2%3D%2756%27%20stroke%3D%27%2326282b%27%20stroke-width%3D%276%27%20transform%3D%27rotate%28315%20160%20130%29%27/%3E%3Ccircle%20cx%3D%27160%27%20cy%3D%27130%27%20r%3D%2718%27%20fill%3D%27%2355585e%27%20stroke%3D%27%23777%27%20stroke-width%3D%272%27/%3E%3Ccircle%20cx%3D%27160%27%20cy%3D%27130%27%20r%3D%277%27%20fill%3D%27%239a9da3%27/%3E%3Ccircle%20cx%3D%27360%27%20cy%3D%27130%27%20r%3D%2792%27%20fill%3D%27%232b2d30%27%20stroke%3D%27%2345484d%27%20stroke-width%3D%273%27/%3E%3Ccircle%20cx%3D%27360%27%20cy%3D%27130%27%20r%3D%2779%27%20fill%3D%27%231b1c1f%27/%3E%3Ccircle%20cx%3D%27360%27%20cy%3D%27130%27%20r%3D%2766%27%20fill%3D%27none%27%20stroke%3D%27%233c3f44%27%20stroke-width%3D%275%27/%3E%3Ccircle%20cx%3D%27360%27%20cy%3D%27130%27%20r%3D%2750%27%20fill%3D%27none%27%20stroke%3D%27%233c3f44%27%20stroke-width%3D%275%27/%3E%3Ccircle%20cx%3D%27360%27%20cy%3D%27130%27%20r%3D%2733%27%20fill%3D%27none%27%20stroke%3D%27%233c3f44%27%20stroke-width%3D%275%27/%3E%3Cline%20x1%3D%27360%27%20y1%3D%27130%27%20x2%3D%27360%27%20y2%3D%2756%27%20stroke%3D%27%2326282b%27%20stroke-width%3D%276%27%20transform%3D%27rotate%280%20360%20130%29%27/%3E%3Cline%20x1%3D%27360%27%20y1%3D%27130%27%20x2%3D%27360%27%20y2%3D%2756%27%20stroke%3D%27%2326282b%27%20stroke-width%3D%276%27%20transform%3D%27rotate%2845%20360%20130%29%27/%3E%3Cline%20x1%3D%27360%27%20y1%3D%27130%27%20x2%3D%27360%27%20y2%3D%2756%27%20stroke%3D%27%2326282b%27%20stroke-width%3D%276%27%20transform%3D%27rotate%2890%20360%20130%29%27/%3E%3Cline%20x1%3D%27360%27%20y1%3D%27130%27%20x2%3D%27360%27%20y2%3D%2756%27%20stroke%3D%27%2326282b%27%20stroke-width%3D%276%27%20transform%3D%27rotate%28135%20360%20130%29%27/%3E%3Cline%20x1%3D%27360%27%20y1%3D%27130%27%20x2%3D%27360%27%20y2%3D%2756%27%20stroke%3D%27%2326282b%27%20stroke-width%3D%276%27%20transform%3D%27rotate%28180%20360%20130%29%27/%3E%3Cline%20x1%3D%27360%27%20y1%3D%27130%27%20x2%3D%27360%27%20y2%3D%2756%27%20stroke%3D%27%2326282b%27%20stroke-width%3D%276%27%20transform%3D%27rotate%28225%20360%20130%29%27/%3E%3Cline%20x1%3D%27360%27%20y1%3D%27130%27%20x2%3D%27360%27%20y2%3D%2756%27%20stroke%3D%27%2326282b%27%20stroke-width%3D%276%27%20transform%3D%27rotate%28270%20360%20130%29%27/%3E%3Cline%20x1%3D%27360%27%20y1%3D%27130%27%20x2%3D%27360%27%20y2%3D%2756%27%20stroke%3D%27%2326282b%27%20stroke-width%3D%276%27%20transform%3D%27rotate%28315%20360%20130%29%27/%3E%3Ccircle%20cx%3D%27360%27%20cy%3D%27130%27%20r%3D%2718%27%20fill%3D%27%2355585e%27%20stroke%3D%27%23777%27%20stroke-width%3D%272%27/%3E%3Ccircle%20cx%3D%27360%27%20cy%3D%27130%27%20r%3D%277%27%20fill%3D%27%239a9da3%27/%3E%3C/svg%3E"};
+const ICONRULES=[[/fire|controller|mikrocontroller/i,"firebeetle"],[/treiber/i,"treiber"],[/step/i,"stepup"],[/motor/i,"motor"],[/grau|linien|kanten/i,"graustufen"],[/ultra|urm/i,"urm09_vorn"],[/akku|batter|18650/i,"akkuhalter"]];
+function iconFor(n){for(const [re,k] of ICONRULES)if(re.test(n||""))return ICONS[k];return "";}
+function drawComps(){
+  const t=$("#comps");
+  t.innerHTML=`<thead><tr><th></th><th>Komponente</th><th>Masse in g</th><th>x</th><th>y</th><th>Akku?</th><th></th></tr></thead><tbody>`+
+   comps.map((c,i)=>`<tr data-i="${i}"><td style="width:74px;padding:2px">${iconFor(c.n)?`<img src="${iconFor(c.n)}" alt="" style="width:70px;height:44px;object-fit:contain;display:block">`:""}</td><td><input type="text" data-k="n" value="${esc(c.n)}"></td>${["m","x","y"].map(k=>`<td><input type="text" inputmode="decimal" data-k="${k}" value="${esc(c[k])}" style="width:80px"></td>`).join("")}
+   <td><input type="checkbox" data-k="ak"${c.ak?" checked":""}></td><td><button type="button" class="mini" data-del>✕</button></td></tr>`).join("")+"</tbody>";
+  t.querySelectorAll("input").forEach(el=>el.addEventListener(el.type==="checkbox"?"change":"input",()=>{const i=+el.closest("tr").dataset.i;comps[i][el.dataset.k]=el.type==="checkbox"?el.checked:el.value;ls.set("comps",comps);calcCG();}));
+  t.querySelectorAll("[data-del]").forEach(b=>b.addEventListener("click",()=>{comps.splice(+b.closest("tr").dataset.i,1);ls.set("comps",comps);drawComps();}));
+  calcCG();
+}
+function calcCG(){
+  const L=num($("#p-L").value),B=num($("#p-B").value),tk=num($("#p-t").value),r=rho(),xA=num($("#ax-A").value),xS=num($("#ax-S").value);
+  const out=$("#cg-out"); const msgs=[];
+  if(![L,B,tk,r].every(x=>isFinite(x)&&x>0)){out.innerHTML=`<div class="toast bad">Plattenmaße und Dichte eintragen.</div>`;$("#cg-svg").innerHTML="";return;}
+  const k=r/1000; // g je mm³
+  const mPl=L*B*tk*k; let items=[{n:"Grundplatte (voll)",m:mPl,x:L/2,y:B/2,kind:"plate"}];
+  holes.forEach((h,i)=>{const x=num(h.x),y=num(h.y);let A=NaN;
+    if(h.t==="K"){const d=num(h.d);A=Math.PI*d*d/4;} else {A=num(h.a)*num(h.b);}
+    const m=-A*tk*k; const cell=$$("#holes [data-hm]")[i]; if(cell)cell.textContent=isFinite(m)?f(m,1):"–";
+    if(isFinite(m)&&isFinite(x)&&isFinite(y))items.push({n:h.n,m,x,y,kind:"hole",h});});
+  let mAk=0,bad=0;
+  comps.forEach(c=>{const m=num(c.m),x=num(c.x),y=num(c.y); if([m,x,y].every(isFinite)){items.push({n:c.n,m,x,y,kind:c.ak?"akku":"comp"}); if(c.ak)mAk+=m;} else bad++;});
+  const M=items.reduce((s,i)=>s+i.m,0), xs=items.reduce((s,i)=>s+i.m*i.x,0)/M, ys=items.reduce((s,i)=>s+i.m*i.y,0)/M;
+  const mNo=M-mAk, mPlate=items.filter(i=>i.kind==="plate"||i.kind==="hole").reduce((s,i)=>s+i.m,0);
+  const xp=items.filter(i=>i.kind==="plate"||i.kind==="hole").reduce((s,i)=>s+i.m*i.x,0)/mPlate, yp=items.filter(i=>i.kind==="plate"||i.kind==="hole").reduce((s,i)=>s+i.m*i.y,0)/mPlate;
+  let a=NaN; if(isFinite(xA)&&isFinite(xS)&&xA!==xS)a=(xs-xS)/(xA-xS);
+  if(bad)msgs.push(["bad",`${bad} Komponente(n) ohne vollständige Werte – nicht berücksichtigt.`]);
+  if(L>210||B>148||(L>148&&B>148))msgs.push(["bad","Grundfläche größer als DIN A5 (148 × 210 mm)."]);
+  if(mNo>LIMIT)msgs.push(["bad",`Masse ohne Akku ${f(mNo,0)} g – über 650 g.`]); else msgs.push(["ok",`Masse ohne Akku ${f(mNo,0)} g (Grenze 650 g).`]);
+  if(isFinite(a)){ if(a>1)msgs.push(["bad","Schwerpunkt liegt hinter der Antriebsachse (von der Stütze aus gesehen): Der Roboter kippt nach hinten, die Stütze hebt ab."]);
+    else if(a<0)msgs.push(["bad","Schwerpunkt liegt vor der Stütze: Der Roboter kippt nach vorne."]);
+    else msgs.push(["ok",`${f(a*100,0)} % der Gewichtskraft auf den Antriebsrädern, ${f((1-a)*100,0)} % auf der Stütze.`]);}
+  msgs.push(["ok",`Schwerpunkt seitlich ${f(Math.abs(ys-B/2),1)} mm ${ys>B/2?"rechts":ys<B/2?"links":""} neben der Mitte.`]);
+  out.innerHTML=`<div class="case"><dl>
+   <dt>Platte</dt><dd>voll ${f(mPl,1)} g, mit Bohrungen ${f(mPlate,1)} g · Schwerpunkt Platte x = ${f(xp,1)} mm, y = ${f(yp,1)} mm</dd>
+   <dt>Gesamt</dt><dd>m = <b>${f(M,0)} g</b> (davon Akku ${f(mAk,0)} g)</dd>
+   <dt>Schwerpunkt</dt><dd>x<sub>S</sub> = <b>${f(xs,1)} mm</b>, y<sub>S</sub> = <b>${f(ys,1)} mm</b> (Mitte y = ${f(B/2,1)} mm)</dd>
+   <dt>Achslast</dt><dd>F<sub>N,A</sub> / F<sub>G</sub> = (${f(xs,1)} − ${f(xS,1)}) / (${f(xA,1)} − ${f(xS,1)}) = <b>${isFinite(a)?f(a*100,0)+" %":"–"}</b></dd></dl></div>`+
+   msgs.map(m=>`<div class="toast ${m[0]}" style="margin-top:6px">${m[1]}</div>`).join("");
+  ls.set("res_cg",{M,mAk,mNo,xs,ys,a,mPlate,mPl,xp,yp,L,B,xA,xS});
+  // SVG
+  const sc=3, pad=30, W=B*sc+2*pad, H=L*sc+2*pad;
+  const X=y=>pad+y*sc, Y=x=>pad+x*sc;
+  let g=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W+150} ${H}" style="min-width:420px;font-family:Arial,sans-serif;font-size:11px">`;
+  g+=`<rect x="${X(0)}" y="${Y(0)}" width="${B*sc}" height="${L*sc}" fill="#E9DFC8" stroke="#1B262D" stroke-width="2"/>`;
+  g+=`<text x="${X(B/2)}" y="${pad-10}" text-anchor="middle" fill="#56646C">vorne (Fahrtrichtung ↑)</text>`;
+  holes.forEach(h=>{const x=num(h.x),y=num(h.y);if(!isFinite(x)||!isFinite(y))return;
+    if(h.t==="K"){const d=num(h.d);if(d>0)g+=`<circle cx="${X(y)}" cy="${Y(x)}" r="${d/2*sc}" fill="#fff" stroke="#1B262D"/>`;}
+    else{const a=num(h.a),b=num(h.b);if(a>0&&b>0)g+=`<rect x="${X(y-b/2)}" y="${Y(x-a/2)}" width="${b*sc}" height="${a*sc}" fill="#fff" stroke="#1B262D"/>`;}});
+  if(isFinite(xA))g+=`<line x1="${X(-5)}" x2="${X(B+5)}" y1="${Y(xA)}" y2="${Y(xA)}" stroke="#6B3FA0" stroke-width="2" stroke-dasharray="6 4"/><text x="${X(B)+10}" y="${Y(xA)+4}" fill="#6B3FA0">Antriebsachse</text>`;
+  if(isFinite(xS))g+=`<line x1="${X(-5)}" x2="${X(B+5)}" y1="${Y(xS)}" y2="${Y(xS)}" stroke="#9A5B00" stroke-width="2" stroke-dasharray="2 4"/><text x="${X(B)+10}" y="${Y(xS)+4}" fill="#9A5B00">Stütze</text>`;
+  items.filter(i=>i.kind==="comp"||i.kind==="akku").forEach(i=>{const rr=Math.max(3,Math.sqrt(i.m)*2.2);g+=`<circle cx="${X(i.y)}" cy="${Y(i.x)}" r="${rr}" fill="${i.kind==="akku"?"#B3261E":"#6B3FA0"}" fill-opacity=".55" stroke="#1B262D" stroke-width=".8"><title>${esc(i.n)} · ${f(i.m,0)} g</title></circle>`;});
+  if(isFinite(xs)&&isFinite(ys)){g+=`<g stroke="#B3261E" stroke-width="3"><line x1="${X(ys)-12}" x2="${X(ys)+12}" y1="${Y(xs)}" y2="${Y(xs)}"/><line x1="${X(ys)}" x2="${X(ys)}" y1="${Y(xs)-12}" y2="${Y(xs)+12}"/></g><circle cx="${X(ys)}" cy="${Y(xs)}" r="7" fill="none" stroke="#B3261E" stroke-width="2"/><text x="${X(B)+10}" y="${Y(xs)+4}" fill="#B3261E" font-weight="bold">S (${f(xs,0)} | ${f(ys,0)})</text>`;}
+  g+=`<text x="${X(0)}" y="${H-8}" fill="#56646C">Kreisfläche ~ Masse · rot = Akku · Maßstab ${sc}:1 px/mm</text></svg>`;
+  $("#cg-svg").innerHTML=g; ls.set("svg",g);
+}
+$("#hole-add").addEventListener("click",()=>{holes.push({n:"Bohrung",t:"K",x:"",y:"",d:"",a:"",b:""});ls.set("holes",holes);drawHoles();});
+$("#comp-add").addEventListener("click",()=>{comps.push({n:"",m:"",x:"",y:"",ak:false});ls.set("comps",comps);drawComps();});
+$("#comp-reset").addEventListener("click",()=>{if(!confirmReset())return;comps=JSON.parse(JSON.stringify(COMPS0));ls.set("comps",comps);drawComps();});
+let armed=false;function confirmReset(){const b=$("#comp-reset");if(armed){armed=false;b.textContent="Richtwerte neu laden";return true;}armed=true;b.textContent="Wirklich? Eigene Werte gehen verloren – nochmal klicken";setTimeout(()=>{armed=false;b.textContent="Richtwerte neu laden"},4000);return false;}
+$("#me-add").addEventListener("click",()=>{meas.push({n:"",m:"",v:["","",""],b:""});ls.set("meas",meas);drawMeas();});
+$("#me-method").addEventListener("change",drawMeas);
+
+/* ---------- Gate ---------- */
+function summary(){
+  calcS3(); calcCG();
+  const s3=ls.get("res_s3",{}), cg=ls.get("res_cg",{}), ms=measured();
+  $("#g-sum").innerHTML=`<div class="tablewrap"><table class="tp proto"><tbody>
+   <tr><td>Messwerte μ<sub>0</sub></td><td>${ms.length?ms.map(x=>`${esc(x.n)}: ${f(x.mu,2)} (${x.k} Messungen)`).join("<br>"):"–"}</td></tr>
+   <tr><td>Gewählte Lauffläche</td><td>${esc($("#me-choice").value)||"–"}</td></tr>
+   <tr><td>Masse ohne / mit Akku</td><td>${f(cg.mNo,0)} g / ${f(cg.M,0)} g</td></tr>
+   <tr><td>Schwerpunkt</td><td>x<sub>S</sub> = ${f(cg.xs,1)} mm, y<sub>S</sub> = ${f(cg.ys,1)} mm</td></tr>
+   <tr><td>Achslast Antrieb</td><td>${isFinite(cg.a)?f(cg.a*100,0)+" %":"–"}</td></tr>
+   <tr><td>Schub</td><td>${f(s3.F,2)} N (Traktion ${f(s3.FT,2)} N, Motor ${f(s3.FM,2)} N, Kipppunkt μ<sub>0</sub>* = ${f(s3.mustar,2)})</td></tr></tbody></table></div>`;
+}
+$("#g-dl").addEventListener("click",()=>{
+  summary(); const team=$("#g-team").value.trim()||"Team";
+  const css=document.querySelector("style").textContent;
+  const texts=[["Bauart (S1)",$("#s1-bauart").value],["Beobachtung Kräfte (S1)",$("#s1-beob").value],["Wahl der Lauffläche (S2)",$("#me-choice").value],["Entscheidung Schub (S3)",$("#s3-text").value],["Anordnung (S4)",$("#s4-text").value],["Rückmeldung Partnerteam ("+$("#g-peer").value+")",$("#g-fb").value]];
+  const checks=$$("#g-checks label").map(l=>(l.querySelector("input").checked?"☑ ":"☐ ")+l.textContent.trim());
+  const comp=`<table class="tp proto"><thead><tr><th>Komponente</th><th>m in g</th><th>x</th><th>y</th></tr></thead><tbody>${comps.map(c=>`<tr><td>${esc(c.n)}${c.ak?" (Akku)":""}</td><td>${esc(c.m)}</td><td>${esc(c.x)}</td><td>${esc(c.y)}</td></tr>`).join("")}</tbody></table>`;
+  const hol=`<table class="tp proto"><thead><tr><th>Bohrung/Ausschnitt</th><th>Form</th><th>x</th><th>y</th><th>Maß</th></tr></thead><tbody>${holes.map(h=>`<tr><td>${esc(h.n)}</td><td>${h.t==="K"?"Kreis":"Rechteck"}</td><td>${esc(h.x)}</td><td>${esc(h.y)}</td><td>${h.t==="K"?"Ø "+esc(h.d):esc(h.a)+" × "+esc(h.b)}</td></tr>`).join("")}</tbody></table>`;
+  const html=`<!doctype html><html lang="de"><head><meta charset="utf-8"><title>ME_01 Ergebnis ${esc(team)}</title><style>${css} body{background:#fff} .wrap{padding-bottom:30px}</style></head><body><div class="wrap" style="display:grid;gap:16px">
+   <h1>ME_01 · Ergebnisblatt</h1><p><b>Team:</b> ${esc(team)} · <b>Partnerteam:</b> ${esc($("#g-peer").value)} · <b>Datum:</b> ${new Date().toLocaleDateString("de-DE")}</p>
+   <h3>Konstruktionsentscheidungen</h3><table class="tp proto"><thead><tr><th>Entscheidung</th><th>Unsere Wahl</th><th>Begründung</th></tr></thead><tbody>${DEC.map(([k,l])=>{const d=(ls.get("dec",{})[k]||{});return `<tr><td>${l}</td><td style="white-space:pre-wrap">${esc(d.w||"–")}</td><td style="white-space:pre-wrap">${esc(d.b||"–")}</td></tr>`}).join("")}</tbody></table>${$("#g-sum").innerHTML}<h3>Grundplatte</h3><p>${esc($("#p-L").value)} × ${esc($("#p-B").value)} × ${esc($("#p-t").value)} mm, ρ = ${f(rho(),2)} g/cm³ · Antriebsachse x = ${esc($("#ax-A").value)} mm · Stütze x = ${esc($("#ax-S").value)} mm</p>${hol}${comp}
+   <div class="pspscroll">${ls.get("svg","")}</div>
+   ${texts.map(t=>`<h3>${esc(t[0])}</h3><p style="white-space:pre-wrap">${esc(t[1])||"–"}</p>`).join("")}
+   <h3>Selbstcheck</h3><p>${checks.map(esc).join("<br>")}</p></div></body></html>`;
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([html],{type:"text/html"}));a.download=`ME01_M1_${team.replace(/[^\wäöüÄÖÜß-]+/g,"_")}.html`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
+});
+
+
+const DEC=[["bauart","Bauart (Stütze, Lage der Antriebsräder)"],["lauf","Lauffläche / Reifenwerkstoff"],["rad","Raddurchmesser"],["achse","Lage von Antriebsachse und Stütze"],["anord","Anordnung von Akku und schweren Bauteilen"],["masse","Gesamtmasse (Ballast ja/nein)"]];
+function drawDec(){const d=ls.get("dec",{});$("#g-dec tbody").innerHTML=DEC.map(([k,l])=>`<tr><td>${l}</td><td><textarea data-dk="${k}" data-f="w" style="min-height:54px">${esc((d[k]||{}).w||"")}</textarea></td><td><textarea data-dk="${k}" data-f="b" style="min-height:54px">${esc((d[k]||{}).b||"")}</textarea></td></tr>`).join("");
+  $$("#g-dec textarea").forEach(t=>t.addEventListener("input",()=>{const d=ls.get("dec",{});d[t.dataset.dk]=d[t.dataset.dk]||{};d[t.dataset.dk][t.dataset.f]=t.value;ls.set("dec",d);}));}
+drawDec();
+/* ---------- Zwischenstand ---------- */
+$("#snap-save").addEventListener("click",()=>{const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith(P))o[k]=localStorage.getItem(k);}}catch(e){}
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:"application/json"}));a.download=`ME01_Zwischenstand_${new Date().toISOString().slice(0,10)}.json`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);});
+$("#snap-load").addEventListener("click",()=>$("#snap-file").click());
+$("#snap-file").addEventListener("change",e=>{const fl=e.target.files[0];if(!fl)return;const rd=new FileReader();rd.onload=()=>{const m=$("#snap-msg");try{const o=JSON.parse(rd.result);Object.keys(o).forEach(k=>{if(k.startsWith(P))localStorage.setItem(k,o[k])});m.className="toast ok";m.textContent="Zwischenstand geladen – Seite wird neu aufgebaut.";m.hidden=false;setTimeout(()=>location.reload(),800);}catch(err){m.className="toast bad";m.textContent="Datei konnte nicht gelesen werden.";m.hidden=false;}};rd.readAsText(fl);});
+
+function recalc(){ if(!$("[data-panel=s3]").hidden)calcS3(); if(!$("[data-panel=s4]").hidden)calcCG(); if(!$("[data-panel=s2]").hidden)updMu(); }
+bindSave(); if(!["A","W"].includes($("#me-method").value))$("#me-method").value="A"; quiz(); drawMeas(); drawHoles(); drawComps(); calcS3();
+show(ls.get("tab","uebersicht"));
+window.__me1={calcCG,calcS3,measured,muOf};
+})();
+
+/* ---------- Animationen ---------- */
+(function(){
+const RM=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+const q=s=>document.querySelector(s);
+const fmt=(x,d)=>x.toLocaleString("de-DE",{minimumFractionDigits:d,maximumFractionDigits:d});
+/* schiefe Ebene */
+(function(){
+  const sel=q("#rp-sel"),rng=q("#rp-a"),play=q("#rp-play"),board=q("#rp-board"),blk=q("#rp-block"),read=q("#rp-read"),arc=q("#rp-arc"),lab=q("#rp-angle"),mt=q("#rp-mat");
+  if(!sel)return; const PX=60,PY=232; let s=250,v=0,raf=0,auto=false;
+  function draw(){
+    const a=+rng.value, r=a*Math.PI/180, mu=+sel.value, t=Math.tan(r);
+    board.setAttribute("transform",`rotate(${-a} ${PX} ${PY})`);
+    blk.setAttribute("transform",`translate(${60+s} 222)`);
+    const R=80,x2=PX+R*Math.cos(r),y2=PY-R*Math.sin(r);
+    arc.setAttribute("d",a>0.5?`M${PX+R} ${PY} A${R} ${R} 0 0 0 ${x2.toFixed(1)} ${y2.toFixed(1)}`:"");
+    lab.textContent=`α = ${fmt(a,1)}°`; lab.setAttribute("x",PX+R+8); lab.setAttribute("y",PY-6);
+    mt.textContent=sel.options[sel.selectedIndex].text.split(" (")[0];
+    const slip=t>mu;
+    read.innerHTML=`tan α = <b>${fmt(t,2)}</b> · μ<sub>0</sub> = <b>${fmt(mu,2)}</b> → ${slip?'<span class="a-bad">Körper rutscht</span>':'<span class="a-ok">Körper haftet</span>'}`;
+    return {r,mu,slip};
+  }
+  function step(){
+    if(auto&&+rng.value<55){const st=draw(); if(!st.slip)rng.value=(+rng.value+0.25).toFixed(2);}
+    const st=draw();
+    if(st.slip&&s>35){const acc=9.81*(Math.sin(st.r)-0.8*st.mu*Math.cos(st.r)); v+=Math.max(acc,0.5)*0.016*60; s=Math.max(35,s-v*0.016);}
+    if(!st.slip){v=0;}
+    draw();
+    if((auto&&!st.slip)||(st.slip&&s>35))raf=requestAnimationFrame(step); else {auto=false;raf=0;}
+  }
+  function kick(){if(!raf)raf=requestAnimationFrame(step);}
+  rng.addEventListener("input",()=>{if(+rng.value<2){s=250;v=0;}draw();kick();});
+  sel.addEventListener("change",()=>{s=250;v=0;rng.value=0;draw();});
+  play.addEventListener("click",()=>{s=250;v=0;rng.value=0;draw();if(RM){let a=0;while(Math.tan(a*Math.PI/180)<=+sel.value&&a<55)a+=0.5;rng.value=a;s=35;draw();return;}auto=true;kick();});
+  draw();
+})();
+/* Normalkraft / Hebel */
+(function(){
+  const rng=q("#lv-x"),robot=q("#lv-robot"),cg=q("#lv-cg"),arr=q("#lv-arrows"),read=q("#lv-read"),play=q("#lv-play");
+  if(!rng)return; const XS=110,XA=400,Y=200;
+  const arrow=(x,y1,len,cls,lbl)=>len<2?"":`<line x1="${x}" y1="${y1}" x2="${x}" y2="${y1+len}" class="${cls}" marker-end="url(#ah-${cls})"/><text x="${x+8}" y="${y1+len/2}" class="a-lbl">${lbl}</text>`;
+  function draw(){
+    const x=+rng.value, a=(x-XS)/(XA-XS);
+    cg.setAttribute("transform",`translate(${x} 141)`);
+    let rot="";
+    if(a>1)rot=`rotate(${Math.min(12,(a-1)*40)} ${XA} ${Y})`; else if(a<0)rot=`rotate(${-Math.min(12,-a*40)} ${XS} ${Y})`;
+    robot.setAttribute("transform",rot);
+    const L=80;
+    let h=`<defs>${["a-fg","a-fn"].map(c=>`<marker id="ah-${c}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="${c}-head"/></marker>`).join("")}</defs>`;
+    if(a>=0&&a<=1){h+=arrow(x,152,L*0.9,"a-fg","F<tspan baseline-shift='sub' font-size='9'>G</tspan>");
+      h+=`<line x1="${XS}" y1="${Y+6}" x2="${XS}" y2="${Y+6-L*(1-a)}" class="a-fn" marker-end="url(#ah-a-fn)"/><line x1="${XA}" y1="${Y+6}" x2="${XA}" y2="${Y+6-L*a}" class="a-fn" marker-end="url(#ah-a-fn)"/>`;}
+    arr.innerHTML=h;
+    read.innerHTML=a>1?'<span class="a-bad">Schwerpunkt hinter dem Antriebsrad: Der Roboter kippt nach hinten, die Stütze hebt ab.</span>':a<0?'<span class="a-bad">Schwerpunkt vor der Stütze: Der Roboter kippt nach vorne.</span>':
+      `Antriebsrad trägt <b>${fmt(a*100,0)} %</b> der Gewichtskraft, Stütze <b>${fmt((1-a)*100,0)} %</b>.`;
+  }
+  rng.addEventListener("input",draw);
+  play.addEventListener("click",()=>{ if(RM){rng.value=370;draw();return;} let x=150; rng.value=x; const go=()=>{x+=2.2;rng.value=x;draw();if(x<372)requestAnimationFrame(go);}; requestAnimationFrame(go);});
+  draw();
+})();
+/* Schwerpunkt mit Aussparung */
+(function(){
+  const rng=q("#cg-d"),hole=q("#cg-hole"),mk=q("#cg-mark"),gh=q("#cg-ghost"),read=q("#cg-read"),play=q("#cg-play");
+  if(!rng)return; const X0=260,Y0=120,HX=150,A=400*180;
+  gh.setAttribute("transform",`translate(${X0} ${Y0})`);
+  function draw(){const d=+rng.value,r=d/2,Ah=Math.PI*r*r,x=(A*X0-Ah*HX)/(A-Ah);
+    hole.setAttribute("r",r); mk.setAttribute("transform",`translate(${x.toFixed(2)} ${Y0})`);
+    const mm=(x-X0)*(190/400);
+    read.innerHTML=d<1?"Volle Platte: Schwerpunkt in der Mitte.":`Aussparung Ø ${fmt(d*190/400,0)} mm vorne → Schwerpunkt wandert <b>${fmt(mm,1)} mm nach hinten</b>, weg von der Aussparung (negative Masse).`;}
+  rng.addEventListener("input",draw);
+  play.addEventListener("click",()=>{if(RM){rng.value=140;draw();return;}let d=0;rng.value=0;const go=()=>{d+=1.5;rng.value=d;draw();if(d<140)requestAnimationFrame(go);};requestAnimationFrame(go);});
+  draw();
+})();
+/* Schieben */
+(function(){
+  const play=q("#ps-play"),me=q("#ps-me"),opp=q("#ps-opp"),wh=q("#ps-wheel"),tag=q("#ps-tag");
+  if(!play)return; const FOPP=2.9; let raf=0;
+  function place(xm,ang){me.setAttribute("transform",`translate(${xm} 0)`);wh.setAttribute("transform",`translate(30 122) rotate(${ang})`);opp.setAttribute("transform",`translate(${xm+140} 0)`);}
+  place(40,0);
+  play.addEventListener("click",()=>{
+    let r={}; try{r=JSON.parse(localStorage.getItem("me1_res_s3")||"{}")}catch(e){}
+    const F=r.F||0, trac=(r.FT||0)<(r.FM||0);
+    const win=F>FOPP, vt=win?Math.min(3,(F-FOPP)*0.9+0.4):0, spin=win?vt*3:(trac?9:0);
+    tag.textContent=`Schub ${fmt(F,1)} N gegen Gegner ≈ ${fmt(FOPP,1)} N: `+(win?"Sie schieben ihn hinaus.":trac?"Räder drehen durch.":"Motor bleibt stehen.");
+    if(RM){place(win?260:40,0);return;}
+    let x=40,ang=0,t=0; cancelAnimationFrame(raf);
+    const go=()=>{t++;x=Math.min(260,x+vt);ang+=spin;place(x,ang);if(t<170)raf=requestAnimationFrame(go);};raf=requestAnimationFrame(go);
+  });
+})();
+})();
+
+</script>
+</body>
+</html>
